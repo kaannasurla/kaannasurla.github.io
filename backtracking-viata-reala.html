@@ -1,0 +1,1641 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>
+  // tema se aplică înainte de desenare, ca să nu clipească pagina
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('bkt-theme'); } catch (e) {}
+    if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  })();
+</script>
+<title>Backtracking în viața reală · Informatică, clasa a XI-a</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Shantell+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&subset=latin-ext&display=swap">
+<style>
+/* Caiet de matematică cu grilă albastră. Culorile sunt toate aici, ușor de schimbat. */
+:root {
+  color-scheme: light;
+  --paper: #FCFCFB;
+  --grid: #DCE6F5;
+  --ink: #1E2229;
+  --ink-2: #4B5360;
+  --mute: #7D8591;
+  --blue: #1D5FBF;
+  --red: #D03A2F;
+  --green: #2E8B3E;
+  --hi: #CFE0FF;
+  /* culorile nivelurilor, folosite peste tot: încapsulare, Wireshark, OSI */
+  --eth: #7B45B8; --arp: #B0417A; --ip: #1D5FBF; --tcp: #2E8B3E; --udp: #0E8C8C; --app: #D9822B;
+  --k0: #1D5FBF; --k1: #D9822B; --k2: #2E8B3E; --k3: #7B45B8; --k4: #0E8C8C; --k5: #B0417A;
+  --card: #FFFFFF; --card-2: #F4F6F8; --chip: #EEF1F4; --rule: #C5CCD5; --on-blue: #FFFFFF;
+  --r-arp: #FAF0D7; --r-dns: #DAEEFF; --r-http: #E4FFC7; --r-tcp: #E7E6FF; --r-synfin: #DDDDDD; --f-ok: #D9F2DC; --f-bad: #F9D6D3;
+  --hand: "Caveat", "Shantell Sans", "Segoe UI", sans-serif;
+  --body: "Shantell Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 18px;
+  line-height: 1.5;
+  padding-inline: 18px;
+  padding-block: 0 96px;
+}
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+code { font-family: var(--mono); font-size: 0.82em; background: var(--chip); padding: 0.05em 0.35em; border-radius: 3px; }
+h1, h2 { font-family: var(--hand); font-weight: 700; margin: 0; line-height: 1; text-wrap: balance; }
+p { margin: 0; }
+
+/* bară sus */
+.top {
+  position: sticky; top: 0; z-index: 5;
+  margin-inline: -18px; padding: 8px 18px;
+  background: var(--paper); border-bottom: 2px solid var(--ink);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px;
+}
+.top b { font-family: var(--hand); font-size: 24px; }
+.top .lab-title { font-size: 20px; font-weight: 600; color: var(--blue); margin-left: 6px; }
+.top nav { order: 3; flex-basis: 100%; overflow-x: auto; display: flex; gap: 4px; }
+.top nav a {
+  font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); text-decoration: none;
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; flex: none;
+}
+.top nav a:hover { background: var(--chip); color: var(--ink); }
+.top nav a.on { background: var(--ink); color: var(--paper); }
+
+.wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 110px; padding-top: 56px; }
+.board { display: grid; gap: 22px; scroll-margin-top: 100px; }
+.board-head { display: grid; gap: 2px; }
+.no { font-family: var(--mono); font-size: 13px; color: var(--mute); letter-spacing: 0.06em; }
+.board h2 { font-size: clamp(2.4rem, 5.4vw, 3.4rem); }
+.board h2 u, .board h3.mini u { text-decoration: none; background: linear-gradient(transparent 62%, var(--hi) 62%, var(--hi) 92%, transparent 92%); }
+.cap { color: var(--ink-2); max-width: 66ch; }
+.board h3.mini { font-family: var(--hand); font-size: clamp(1.8rem, 3.6vw, 2.3rem); line-height: 1; margin: 18px 0 0; }
+
+/* hero */
+.hero { display: grid; gap: 14px; padding-top: 20px; }
+.hero h1 { font-size: clamp(3.4rem, 10vw, 6.6rem); }
+.hero .sub { font-family: var(--hand); font-size: clamp(1.8rem, 4.4vw, 2.6rem); color: var(--blue); }
+.hero .tags { display: flex; flex-wrap: wrap; gap: 8px 18px; font-family: var(--mono); font-size: 14px; color: var(--ink-2); }
+.hero svg { width: 100%; max-width: 760px; height: auto; }
+
+/* diagrame */
+.fig { overflow-x: auto; }
+.fig svg { display: block; width: 100%; min-width: 600px; height: auto; }
+svg text { fill: #1F3155; }
+svg .t { font-family: var(--body); font-size: 15px; }
+svg .ts { font-family: var(--body); font-size: 13px; fill: var(--ink-2); }
+svg .h { font-family: var(--hand); font-size: 26px; font-weight: 700; }
+svg .hs { font-family: var(--hand); font-size: 22px; font-weight: 700; }
+svg .m { font-family: var(--mono); font-size: 13px; }
+svg .ms { font-family: var(--mono); font-size: 11.5px; fill: var(--ink-2); }
+svg .hit { cursor: pointer; }
+
+/* cod */
+.code {
+  background: var(--card); border: 2px solid var(--ink); border-radius: 3px;
+  box-shadow: 4px 4px 0 var(--ink); overflow: hidden; min-width: 0;
+}
+.code .bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 4px 6px 4px 12px; border-bottom: 2px solid var(--ink);
+  font-family: var(--mono); font-size: 12px; color: var(--ink-2); background: var(--card-2); min-height: 30px;
+}
+.code .bar button {
+  font: inherit; font-size: 12px; color: var(--ink); background: var(--card); border: 1.5px solid var(--ink);
+  border-radius: 3px; padding: 1px 8px; cursor: pointer;
+}
+.code pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.55; }
+.code pre code { background: none; padding: 0; font-size: inherit; }
+.code.bad { border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
+.code.bad .bar { border-color: var(--red); color: var(--red); }
+.code.good { border-color: var(--green); box-shadow: 4px 4px 0 var(--green); }
+.code.good .bar { border-color: var(--green); color: var(--green); }
+.hljs-keyword, .hljs-type, .hljs-built_in { color: #1F5FBF; }
+.hljs-string { color: #2E8B3E; }
+.hljs-comment { color: #858C97; font-style: italic; }
+.hljs-number, .hljs-literal { color: #B35C00; }
+.hljs-title, .hljs-title.function_ { color: #7B45B8; }
+.hljs-meta { color: #C8467F; }
+
+/* cerere adnotată */
+.sig { font-family: var(--mono); font-size: 16px; overflow-x: auto; white-space: nowrap; padding: 6px 2px 10px; line-height: 2; }
+.sig .p { border-bottom: 3px solid; padding-bottom: 2px; }
+.sig .crlf { color: var(--mute); font-size: 13px; margin-left: 4px; }
+.p0 { border-color: var(--k0) !important; } .p1 { border-color: var(--k1) !important; } .p2 { border-color: var(--k2) !important; }
+.p3 { border-color: var(--k3) !important; } .p4 { border-color: var(--k4) !important; } .p5 { border-color: var(--k5) !important; }
+.keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; }
+.key { display: grid; gap: 2px; font-size: 16px; align-content: start; }
+.key > code { justify-self: start; font-size: 14px; box-shadow: inset 0 -3px var(--c); }
+.key span { color: var(--ink-2); }
+
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; align-items: start; }
+
+/* formule */
+.formula { font-family: var(--hand); font-size: clamp(1.8rem, 4.2vw, 2.4rem); line-height: 1.25; display: grid; gap: 2px; }
+.formula small { font-family: var(--body); font-size: 16px; color: var(--mute); }
+.formula .b { color: var(--blue); } .formula .r { color: var(--red); }
+
+/* tabele */
+.cmds { width: 100%; border-collapse: collapse; font-size: 16px; }
+.cmds td, .cmds th { padding: 8px 10px; border-bottom: 1.5px dashed var(--rule); vertical-align: top; text-align: left; }
+.cmds th { font-family: var(--mono); font-size: 12px; color: var(--mute); font-weight: 400; border-bottom: 2px solid var(--ink); }
+.cmds td:first-child { font-family: var(--hand); font-size: 23px; font-weight: 700; white-space: nowrap; width: 1%; padding-right: 22px; line-height: 1.2; }
+.cmds code { font-size: 14px; white-space: nowrap; }
+.cmds.plain td:first-child { font-family: var(--body); font-size: 16px; font-weight: 400; white-space: normal; width: auto; }
+.tbl { overflow-x: auto; }
+
+/* controale */
+.ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 30px; }
+.ctl { display: grid; gap: 0; font-size: 16px; }
+.ctl output { font-family: var(--hand); font-size: 30px; font-weight: 700; line-height: 1; color: var(--blue); }
+.ctl input[type="range"] { width: 210px; max-width: 100%; accent-color: var(--ink); }
+.ctl input[type="text"] { font-family: var(--mono); font-size: 18px; width: 120px; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--card); color: var(--ink); }
+.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; }
+.seg button { font: inherit; font-size: 15px; padding: 4px 12px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; }
+.seg button + button { border-left: 2px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.btn {
+  font: inherit; font-size: 16px; font-weight: 700; padding: 6px 16px; cursor: pointer;
+  background: var(--hi); color: var(--ink); border: 2px solid var(--ink); border-radius: 3px; box-shadow: 3px 3px 0 var(--ink);
+}
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn.ghost { background: var(--card); font-weight: 600; }
+.stat { font-family: var(--hand); font-size: 28px; font-weight: 700; line-height: 1.1; }
+.stat.ok { color: var(--green); } .stat.ko { color: var(--red); } .stat.info { color: var(--blue); }
+
+/* terminal */
+.term {
+  background: #15181D; color: #E6E9EF; border-radius: 4px; padding: 14px 16px; min-height: 120px;
+  font-family: var(--mono); font-size: 13.5px; line-height: 1.55; overflow: auto; box-shadow: 4px 4px 0 var(--ink);
+  white-space: pre;
+}
+.term div { min-height: 1.55em; }
+.term .pr { color: #8A93A0; }
+.term .me { color: #FFFFFF; }
+.term .rx { color: #9CC4FF; }
+.term .ok { color: #9BE29B; }
+.term .an { color: #FFD27F; font-style: italic; }
+.term .er { color: #FF8F8F; }
+.term .cur::after { content: "▌"; color: #9CC4FF; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.chat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.pane { display: grid; gap: 8px; min-width: 0; }
+.pane .lbl { font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1; }
+.pane .term { height: 230px; }
+.pane form { display: flex; gap: 8px; }
+.pane input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 14px; padding: 5px 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--card); color: var(--ink); }
+.pane input:disabled { background: var(--chip); }
+
+/* Wireshark de jucărie */
+.ws { border: 2px solid var(--ink); border-radius: 3px; box-shadow: 4px 4px 0 var(--ink); background: var(--card); font-family: var(--mono); font-size: 12.5px; overflow: hidden; }
+.ws-title { padding: 4px 10px; background: var(--ink); color: var(--paper); font-size: 12px; display: flex; justify-content: space-between; gap: 10px; }
+.ws-bar { display: flex; gap: 6px; padding: 6px; border-bottom: 2px solid var(--ink); background: var(--card-2); align-items: center; }
+.ws-bar input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 13px; padding: 4px 8px; border: 1.5px solid var(--mute); border-radius: 3px; background: var(--card); color: var(--ink); }
+.ws-bar input.ok { background: var(--f-ok); border-color: #6FB27A; }
+.ws-bar input.bad { background: var(--f-bad); border-color: #D88A84; }
+.ws-bar button { font: inherit; padding: 3px 10px; border: 1.5px solid var(--ink); border-radius: 3px; background: var(--card); cursor: pointer; }
+.ws-bar .cnt { color: var(--ink-2); white-space: nowrap; }
+.ws-list { height: 238px; overflow: auto; border-bottom: 2px solid var(--ink); }
+.ws-list table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.ws-list th { position: sticky; top: 0; background: var(--card-2); text-align: left; padding: 3px 8px; font-weight: 600; border-bottom: 1px solid var(--rule); z-index: 1; }
+.ws-list td { padding: 2px 8px; cursor: pointer; }
+.ws-list tr.r-arp td { background: var(--r-arp); }
+.ws-list tr.r-dns td { background: var(--r-dns); }
+.ws-list tr.r-http td { background: var(--r-http); }
+.ws-list tr.r-tcp td { background: var(--r-tcp); }
+.ws-list tr.r-synfin td { background: var(--r-synfin); }
+.ws-list tr.sel td { background: var(--blue); color: var(--on-blue); }
+.ws-list tr:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.ws-tree { padding: 6px 10px; border-bottom: 2px solid var(--ink); height: 210px; overflow: auto; }
+.ws-tree details { border-left: 4px solid var(--c); padding-left: 8px; margin: 3px 0; }
+.ws-tree summary { cursor: pointer; white-space: nowrap; }
+.ws-tree summary:hover { background: color-mix(in srgb, var(--c) 14%, transparent); }
+.ws-tree .f { padding-left: 18px; color: var(--ink-2); white-space: nowrap; }
+.ws-bytes { padding: 6px 10px; overflow: auto; white-space: pre; line-height: 1.5; height: 170px; }
+.ws-bytes .off { color: var(--mute); }
+.ws-bytes .by { box-shadow: inset 0 -2px color-mix(in srgb, var(--c) 55%, transparent); }
+.ws-bytes .by.hl { background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: inset 0 -2px var(--c); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.chips button { font-family: var(--mono); font-size: 13px; padding: 2px 9px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--card); cursor: pointer; color: var(--ink); }
+.chips button:hover { background: var(--hi); }
+.chips span { font-size: 15px; color: var(--ink-2); margin-right: 4px; }
+.lgd { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--mono); font-size: 13px; }
+.lgd span { display: inline-flex; align-items: center; gap: 6px; }
+.lgd i { width: 14px; height: 14px; border: 2px solid var(--c); background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c) 45%, transparent) 0 2px, transparent 2px 5px); display: inline-block; }
+
+/* file descriptors */
+.fdtab { display: grid; gap: 6px; }
+.fdrow { display: grid; grid-template-columns: 46px 30px minmax(0, 1fr); align-items: center; gap: 6px; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--card); cursor: pointer; text-align: left; font: inherit; color: var(--ink); }
+.fdrow b { font-family: var(--hand); font-size: 30px; line-height: 1; color: var(--blue); }
+.fdrow i { font-style: normal; color: var(--mute); }
+.fdrow span { font-family: var(--mono); font-size: 13.5px; }
+.fdrow.std b { color: var(--mute); }
+.fdrow.sock { border-color: var(--udp); }
+.fdrow.sock b { color: var(--udp); }
+.fdrow.sel { box-shadow: 3px 3px 0 var(--red); border-color: var(--red); }
+.fdrow.free { border-style: dashed; color: var(--mute); background: transparent; cursor: default; }
+.fdrow.free b { color: var(--rule); }
+.calllog { font-family: var(--mono); font-size: 13.5px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 3px; padding: 8px 12px; min-height: 120px; max-height: 220px; overflow: auto; white-space: pre; }
+.calllog .ret { color: var(--blue); font-weight: 600; }
+.calllog .err { color: var(--red); font-weight: 600; }
+.fdbtns { display: flex; flex-wrap: wrap; gap: 10px; }
+.fdbtns .btn { font-family: var(--mono); font-size: 13.5px; font-weight: 600; }
+
+.chunks { display: flex; height: 46px; border: 2px solid var(--ink); border-radius: 3px; overflow: hidden; background: var(--card); }
+.chunk { display: grid; place-items: center; font-family: var(--mono); font-size: 11.5px; border-right: 2px solid var(--ink); overflow: hidden; white-space: nowrap;
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c) 30%, transparent) 0 2px, transparent 2px 6px), var(--card); }
+.chunk:last-child { border-right: 0; }
+.empty-file { display: grid; place-items: center; width: 100%; color: var(--mute); font-family: var(--mono); font-size: 13px; }
+
+/* capcane */
+.traps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 26px; }
+.trap { display: grid; gap: 10px; align-content: start; }
+.trap h3 { font-family: var(--hand); font-size: 30px; margin: 0; line-height: 1.05; }
+.trap h3 span { color: var(--red); }
+.trap h3 code { font-size: 0.6em; }
+.trap.wide { grid-column: 1 / -1; }
+
+/* exerciții */
+.exs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 30px; }
+.exs > li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px 8px; align-content: start; padding: 14px 0; border-bottom: 1.5px dashed var(--rule); }
+.exs > li > b { font-family: var(--hand); font-size: 38px; color: var(--blue); line-height: 0.9; grid-row: span 4; }
+.exs h3 { font-family: var(--hand); font-size: 28px; line-height: 1.05; margin: 0; }
+.exs h3 code { background: none; font-size: 0.72em; padding: 0; }
+.exs ul { margin: 0; padding-left: 1.1em; font-size: 16.5px; color: var(--ink-2); }
+.exs .snip { font-family: var(--mono); font-size: 12.5px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 3px; padding: 6px 10px; margin: 4px 0 0; overflow-x: auto; white-space: pre; }
+.exs .q { font-family: var(--hand); font-size: 22px; color: var(--red); line-height: 1.15; }
+
+.note { border-left: 4px solid var(--blue); padding: 4px 0 4px 12px; color: var(--ink-2); font-size: 16px; max-width: 72ch; }
+.note b { color: var(--ink); }
+
+footer { font-size: 15px; color: var(--mute); border-top: 2px solid var(--ink); padding-top: 14px; }
+
+@media (max-width: 760px) {
+  .row2, .traps, .exs, .chat { grid-template-columns: minmax(0, 1fr); }
+  .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* tema întunecată: aceleași variabile, alte valori */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #13161B; --grid: #1E2430;
+  --ink: #E3E7EE; --ink-2: #B3BBC7; --mute: #8A93A2;
+  --blue: #7FB0FF; --red: #FF7F73; --green: #72D283; --hi: #2B3F66;
+  --eth: #B691F2; --arp: #E681B6; --ip: #7FB0FF; --tcp: #72D283; --udp: #52D3D3; --app: #F2A65A;
+  --k0: #7FB0FF; --k1: #F2A65A; --k2: #72D283; --k3: #B691F2; --k4: #52D3D3; --k5: #E681B6;
+  --card: #1B1F27; --card-2: #232934; --chip: #262D39; --rule: #3A4352; --on-blue: #0B1220;
+  --r-arp: #3A3322; --r-dns: #1E3248; --r-http: #283A1D; --r-tcp: #2A2944; --r-synfin: #33363D; --f-ok: #1D3A24; --f-bad: #4A2320;
+}
+html[data-theme="dark"] .hljs-keyword, html[data-theme="dark"] .hljs-type, html[data-theme="dark"] .hljs-built_in { color: #8DB8FF; }
+html[data-theme="dark"] .hljs-string { color: #8FDB9C; }
+html[data-theme="dark"] .hljs-comment { color: #8A93A2; }
+html[data-theme="dark"] .hljs-number, html[data-theme="dark"] .hljs-literal { color: #F2B36E; }
+html[data-theme="dark"] .hljs-title, html[data-theme="dark"] .hljs-title.function_ { color: #C3A2F5; }
+html[data-theme="dark"] .hljs-meta { color: #F08DB8; }
+/* desenele sunt făcute cu cerneală închisă: le inversăm luminozitatea, păstrând nuanțele */
+html[data-theme="dark"] .fig svg, html[data-theme="dark"] .hero svg { filter: invert(0.9) hue-rotate(180deg); --ink-2: #4B5360; }
+html[data-theme="dark"] .term { background: #0B0D11; box-shadow: 4px 4px 0 #3A4352; }
+html[data-theme="dark"] .code, html[data-theme="dark"] .ws { box-shadow: 4px 4px 0 #3A4352; }
+html[data-theme="dark"] .code.bad { box-shadow: 4px 4px 0 var(--red); }
+html[data-theme="dark"] .code.good { box-shadow: 4px 4px 0 var(--green); }
+html[data-theme="dark"] .btn { box-shadow: 3px 3px 0 #3A4352; }
+html[data-theme="dark"] .ws-title { background: #0B0D11; color: var(--ink); }
+
+.theme-btn {
+  order: 2; margin-left: auto; align-self: center;
+  font: inherit; font-size: 14px; font-weight: 600; padding: 3px 12px; cursor: pointer;
+  background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; white-space: nowrap;
+}
+.theme-btn:hover { background: var(--hi); }
+
+/* laboratorul 2: biți, octeți, structuri */
+.bitgroups { display: flex; flex-wrap: wrap; gap: 10px; }
+.bg { display: grid; gap: 4px; justify-items: center; }
+.bg > div { display: flex; gap: 2px; padding: 3px; border: 2px solid var(--c, var(--rule)); border-radius: 3px; background: var(--card); }
+.bg small { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.bg.pre > div { border-style: dashed; opacity: 0.55; }
+.bg.good small { color: var(--green); font-weight: 600; }
+.bg.badg small { color: var(--red); }
+.bitrows { display: grid; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.bitrow, .byterow { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.bitrow .lbl, .byterow .lbl { font-family: var(--hand); font-size: 23px; font-weight: 700; width: 126px; flex: none; line-height: 1; }
+.bt { display: inline-grid; place-items: center; width: 20px; height: 28px; border: 1.5px solid var(--rule); border-radius: 2px; background: var(--card); font-family: var(--mono); font-size: 14px; }
+.bt.flag { background: color-mix(in srgb, var(--blue) 20%, var(--card)); border-color: var(--blue); color: var(--blue); }
+.bt.stuff { background: color-mix(in srgb, var(--red) 20%, var(--card)); border-color: var(--red); color: var(--red); font-weight: 700; }
+.bt.rm { text-decoration: line-through; opacity: 0.7; }
+.bt.ok { border-color: var(--green); }
+.bt.bad { border: 2px dashed var(--red); color: var(--red); }
+.bitrow .gap { width: 8px; }
+.bytegrid { display: grid; gap: 10px; }
+.by8 { display: inline-grid; place-items: center; min-width: 44px; padding: 2px 5px; border: 2px solid var(--ink-2); border-radius: 3px; background: var(--card); font-family: var(--mono); font-size: 14px; font-weight: 600; line-height: 1.2; }
+.by8 small { font-size: 10.5px; font-weight: 400; color: var(--mute); }
+.by8.ctl { color: var(--blue); }
+.by8.delim { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--card)); }
+.by8.esc { border-color: var(--red); background: color-mix(in srgb, var(--red) 16%, var(--card)); color: var(--red); }
+.by8.ok { border-color: var(--green); }
+.by8.bad { border: 2px dashed var(--red); color: var(--red); }
+.by8.done { opacity: 0.4; }
+.by8.cur { border-color: var(--app); box-shadow: 0 0 0 3px color-mix(in srgb, var(--app) 40%, transparent); }
+.lay { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 3px; }
+.lc { display: grid; place-items: center; aspect-ratio: 1 / 1.15; border: 2px solid var(--c); border-radius: 2px; font-family: var(--mono); font-size: 12px; font-weight: 600;
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c) 22%, transparent) 0 2px, transparent 2px 6px), var(--card); line-height: 1; }
+.lc small { font-size: 9px; font-weight: 400; color: var(--mute); }
+.lc.pad { border-style: dashed; color: var(--red); background: var(--card); }
+.lc.dle { box-shadow: 0 0 0 3px var(--red); }
+@media (max-width: 760px) {
+  .lay { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .bitrow .lbl, .byterow .lbl { width: 100%; }
+}
+
+/* laboratorul 3 */
+button.bt { padding: 0; font-family: var(--mono); font-size: 14px; color: var(--ink); cursor: pointer; }
+button.bt:hover { border-color: var(--ink); }
+.sdkwrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px; }
+.sdkcol { display: grid; gap: 8px; align-content: start; }
+.sdkcol .lbl { font-family: var(--hand); font-size: 26px; font-weight: 700; line-height: 1; }
+.sdk { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); width: 100%; max-width: 380px; border: 3px solid var(--ink); background: var(--card); }
+.sc { aspect-ratio: 1; display: grid; place-items: center; font-family: var(--mono); font-size: 16px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+.sc:nth-child(9n) { border-right: 0; }
+.sc:nth-last-child(-n + 9) { border-bottom: 0; }
+.sc.br { border-right: 2px solid var(--ink); }
+.sc.bb { border-bottom: 2px solid var(--ink); }
+.sc.lost { color: var(--red); font-weight: 700; background: color-mix(in srgb, var(--red) 10%, var(--card)); }
+.sc.gone { color: var(--red); font-weight: 700; background: color-mix(in srgb, var(--red) 18%, var(--card)); }
+.sc.rec { color: var(--green); font-weight: 700; background: color-mix(in srgb, var(--green) 16%, var(--card)); }
+.xdiv { font-family: var(--mono); font-size: 16px; line-height: 1.45; background: var(--card); border: 2px solid var(--ink); border-radius: 3px; padding: 12px 16px; overflow-x: auto; white-space: pre; box-shadow: 4px 4px 0 var(--ink); }
+html[data-theme="dark"] .xdiv { box-shadow: 4px 4px 0 #3A4352; }
+.xdiv .lbl2 { font-family: var(--body); font-size: 14px; color: var(--mute); }
+.xdiv .g { color: var(--blue); font-weight: 600; }
+.xdiv .z { color: var(--mute); opacity: 0.6; }
+.xdiv .z0 { color: var(--ink-2); }
+.xdiv .x { background: color-mix(in srgb, var(--blue) 14%, transparent); }
+.xdiv .r { color: var(--app); font-weight: 700; background: color-mix(in srgb, var(--app) 18%, transparent); }
+.mbar { display: inline-block; vertical-align: middle; width: 140px; height: 10px; border: 1.5px solid var(--rule); border-radius: 2px; margin-left: 8px; overflow: hidden; }
+.mbar i { display: block; height: 100%; }
+@media (max-width: 760px) { .sdkwrap { grid-template-columns: minmax(0, 1fr); } }
+
+/* laboratorul 4 */
+.steplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.steplist li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px; align-items: center; padding: 6px 10px; border: 2px solid var(--rule); border-radius: 3px; background: var(--card); font-size: 16px; color: var(--ink-2); }
+.steplist li b { font-family: var(--hand); font-size: 26px; line-height: 1; color: var(--mute); }
+.steplist li.ok { border-color: var(--green); color: var(--ink); }
+.steplist li.ok b { color: var(--green); }
+.steplist li.next { border-color: var(--app); border-style: dashed; }
+.steplist li.drop { border-color: var(--red); color: var(--ink); background: color-mix(in srgb, var(--red) 10%, var(--card)); }
+.steplist li.drop b, .steplist li em { color: var(--red); }
+.steplist li em { font-style: normal; font-weight: 600; }
+td.chg { color: var(--app); font-weight: 700; }
+td.chg code { box-shadow: inset 0 -2px var(--app); }
+table.lpm tr.best td { background: color-mix(in srgb, var(--green) 16%, transparent); font-weight: 600; }
+table.lpm tr.match td { background: color-mix(in srgb, var(--green) 6%, transparent); }
+table.lpm tr.nomatch td { color: var(--mute); }
+.tag { font-family: var(--mono); font-size: 11px; color: var(--mute); border: 1px solid var(--rule); border-radius: 999px; padding: 0 6px; }
+
+/* lecția de backtracking */
+:root { --wall: #24365C; }
+html[data-theme="dark"] { --wall: #5B677A; }
+.hero h1 { font-size: clamp(2.5rem, 9vw, 6.2rem); overflow-wrap: anywhere; }
+.board > * { min-width: 0; }
+.myth { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr); gap: 22px; align-items: center; }
+.mythtext { text-align: center; max-width: none; }
+.mythtag { justify-self: start; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 10px; border: 2px solid var(--ink-2); border-radius: 999px; color: var(--ink-2); }
+.mythtag.after { border-color: var(--red); color: var(--red); }
+.mythfig { margin: 0; display: grid; gap: 6px; justify-items: center; }
+.mythfig svg { width: 100%; height: auto; }
+html[data-theme="dark"] .mythfig svg { filter: invert(0.9) hue-rotate(180deg); --ink-2: #4B5360; }
+.mythfig figcaption { font-family: var(--hand); font-size: 20px; color: var(--ink-2); text-align: center; line-height: 1.1; }
+@media (max-width: 760px) { .myth { grid-template-columns: minmax(0, 1fr); } }
+.goals { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 2px; }
+.chk { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; cursor: pointer; }
+.chk input { width: 18px; height: 18px; accent-color: var(--blue); }
+.sel { font: inherit; font-size: 16px; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 3px; background: var(--card); color: var(--ink); min-width: 150px; }
+.maze { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 3px solid var(--ink); border-radius: 3px; user-select: none; touch-action: none; max-width: 820px; }
+.mc { aspect-ratio: 1; display: grid; place-items: center; background: var(--card); font-family: var(--mono); font-size: clamp(8px, 1.15vw, 11.5px); font-weight: 600; color: var(--ink); cursor: crosshair; transition: background-color 0.12s; }
+.mc.w { background: var(--wall); }
+.mc.p { background: color-mix(in srgb, var(--app) 45%, var(--card)); }
+.mc.d { background: color-mix(in srgb, var(--red) 16%, var(--card)); }
+.mc.f { background: color-mix(in srgb, var(--green) 28%, var(--card)); }
+.mc.b { background: color-mix(in srgb, var(--green) 50%, var(--card)); }
+.mc.cut { box-shadow: inset 0 0 0 3px var(--k3); }
+.mc.s, .mc.e { font-family: var(--hand); font-size: clamp(14px, 2vw, 22px); color: #fff; }
+.mc.s { background: var(--blue) !important; }
+.mc.e { background: var(--red) !important; }
+.mc.rb { position: relative; }
+.mc.rb::after { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 2px var(--card); }
+.mzstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mzstats div { display: grid; border: 2px solid var(--ink); border-radius: 3px; padding: 6px 10px; background: var(--card); }
+.mzstats span { font-size: 14px; color: var(--ink-2); }
+.mzstats b { font-family: var(--hand); font-size: 32px; line-height: 1; color: var(--blue); }
+.mapcard { border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; box-shadow: 4px 4px 0 var(--ink); background: var(--card); }
+html[data-theme="dark"] .mapcard { box-shadow: 4px 4px 0 #3A4352; }
+.maptop { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px; border-bottom: 2px solid var(--ink); font-weight: 600; font-size: 16px; }
+.maptop #rtEta { color: var(--blue); font-family: var(--mono); font-size: 14px; }
+.mapcard .fig svg { min-width: 560px; }
+.routes { display: grid; gap: 8px; }
+.route { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 12px; border: 2px solid var(--rule); border-radius: 8px; background: var(--card); font-size: 15px; }
+.route b { font-family: var(--hand); font-size: 26px; color: var(--ink-2); line-height: 1; white-space: nowrap; }
+.route.on { border-color: #1A73E8; }
+.route.on b { color: #1A73E8; }
+table.apptab tr[data-k] { cursor: pointer; }
+table.apptab tr[data-k]:hover td { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+table.apptab tr.on td { background: color-mix(in srgb, var(--blue) 14%, transparent); }
+table.apptab td { font-size: 15px; }
+.quiz { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.quiz .qq { font-weight: 600; margin-bottom: 8px; }
+.opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.opt { font: inherit; font-size: 16px; text-align: left; padding: 8px 12px; border: 2px solid var(--ink); border-radius: 3px; background: var(--card); color: var(--ink); cursor: pointer; }
+.opt:hover:not(:disabled) { background: var(--hi); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 18%, var(--card)); }
+.opt.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 14%, var(--card)); }
+.opt.dim { opacity: 0.5; }
+.fb { margin-top: 8px; font-size: 16px; color: var(--ink-2); border-left: 4px solid var(--green); padding-left: 10px; }
+.fb.ko { border-color: var(--red); }
+@media (max-width: 760px) {
+  .mzstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .mc { transition: none; } }
+
+</style>
+</head>
+<body>
+
+<div class="top">
+  <b>Informatică · clasa a XI-a <span class="lab-title">Aplicații ale metodei backtracking în viața reală</span></b>
+  <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false">☾ mod întunecat</button>
+  <nav aria-label="Table">
+    <a href="#b1" title="Titlu">1</a><a href="#b2" title="Ideea metodei">2</a><a href="#b3" title="Schema în C++">3</a>
+    <a href="#b4" title="Unde apare în viața reală">4</a><a href="#b5" title="Labirintul">5</a><a href="#b6" title="Labirintul în C++">6</a>
+    <a href="#b7" title="Ruta pe hartă">7</a><a href="#b8" title="Cât de departe merge">8</a><a href="#b9" title="Greșeli frecvente">9</a>
+    <a href="#b10" title="Verifică-te">10</a><a href="#b11" title="Probleme">11</a>
+  </nav>
+</div>
+
+<div class="wrap">
+
+  <!-- 01 -->
+  <section class="board hero" id="b1">
+    <span class="no">informatică · clasa a XI-a · matematică-informatică</span>
+    <h1>Backtracking în viața reală</h1>
+    <span class="sub">de la Legendele Olimpului la Google Maps</span>
+    <div class="fig"><svg id="dHero" viewBox="0 0 760 200" aria-hidden="true"></svg></div>
+    <div class="note">
+      <b>La sfârșitul lecției, vei putea:</b>
+      <ul class="goals">
+        <li>recunoaște o problemă care se rezolvă prin backtracking;</li>
+        <li>scrie programul care găsește toate drumurile, sau cel mai scurt, printr-un labirint;</li>
+        <li>explica de ce aplicațiile de navigare nu se bazează pe backtracking pur atunci când harta e mare.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="board" id="b2">
+    <div class="board-head"><span class="no">02</span><h2>Încearcă, verifică, <u>revino</u></h2></div>
+    <div class="myth">
+      <figure class="mythfig">
+        <span class="mythtag">înainte</span>
+        <svg id="dMythA" viewBox="0 0 380 350" role="img" aria-label="Înainte: Tezeu primește ghemul de la Ariadna la intrarea în labirint; drumul spre Minotaur e necunoscut"></svg>
+        <figcaption>Tezeu primește ghemul și intră în labirint</figcaption>
+      </figure>
+      <p class="cap mythtext">În mitologia greacă, Tezeu intră în labirint cu un ghem de ață primit de la Ariadna. La fiecare răscruce alege un drum. Dacă dă de un zid, se întoarce pe fir până la ultima răscruce și încearcă altă variantă.</p>
+      <figure class="mythfig">
+        <span class="mythtag after">după</span>
+        <svg id="dMyth" viewBox="0 0 380 350" role="img" aria-label="După: firul roșu duce de la Ariadna la Tezeu, lângă Minotaur; la o fundătură firul se întoarce"></svg>
+        <figcaption>firul arată drumul, cu tot cu fundătura</figcaption>
+      </figure>
+    </div>
+    <p class="cap">Exemplul clasic: toate permutările mulțimii {1, 2, 3}. Vectorul <code>v</code> ține soluția parțială: pe poziția <code>k</code> punem, pe rând, valorile 1, 2, 3 și o păstrăm doar dacă nu a mai fost folosită.</p>
+    <div class="ctrls">
+      <button class="btn" type="button" id="pmStep">▶ pas</button>
+      <button class="btn ghost" type="button" id="pmPlay">⏵ redă automat</button>
+      <button class="btn ghost" type="button" id="pmReset">de la capăt</button>
+      <div class="byterow" id="pmStack" aria-label="Vectorul v"></div>
+    </div>
+    <div class="fig"><svg id="dPerm" viewBox="0 0 760 330" role="img" aria-label="Arborele de căutare pentru permutările lui 1, 2, 3"></svg></div>
+    <span class="stat info" id="pmMsg" aria-live="polite"></span>
+  </section>
+
+  <!-- 03 -->
+  <section class="board" id="b3">
+    <div class="board-head"><span class="no">03</span><h2>Schema, în <u>C++</u></h2></div>
+    <p class="cap">Orice problemă de backtracking are aceleași patru întrebări. Când le ai răspunsurile, programul se scrie aproape singur.</p>
+    <div class="keys">
+      <div class="key" style="--c:var(--k0)"><code>v[k]</code><span>ce aleg la pasul k? (o cifră, o mutare, o intersecție…)</span></div>
+      <div class="key" style="--c:var(--k1)"><code>candidații</code><span>dintre ce valori aleg? (1..n, cele 4 direcții, străzile din intersecție)</span></div>
+      <div class="key" style="--c:var(--k2)"><code>valid(k)</code><span>alegerea respectă regulile? Dacă nu, o abandonez imediat</span></div>
+      <div class="key" style="--c:var(--k3)"><code>soluție</code><span>când e gata? (am completat n poziții, am ajuns la ieșire)</span></div>
+      <div class="key" style="--c:var(--k4)"><code>tipar()</code><span>ce fac cu o soluție: o afișez, o număr, o compar cu cea mai bună</span></div>
+      <div class="key" style="--c:var(--k5)"><code>revenire</code><span>la ieșirea din funcție, ștergi alegerea, ca să poți încerca altceva</span></div>
+    </div>
+    <div class="code">
+      <div class="bar"><span>permutari.cpp · testat: pentru n = 3 afișează cele 6 permutări</span><button type="button" data-copy>Copiază</button></div>
+      <pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int n, v[20];
+
+bool valid(int k) {
+    for (int i = 1; i &lt; k; i++)
+        if (v[i] == v[k])            // valoarea e deja folosită
+            return false;
+    return true;
+}
+
+void tipar() {
+    for (int i = 1; i &lt;= n; i++)
+        cout &lt;&lt; v[i] &lt;&lt; ' ';
+    cout &lt;&lt; '\n';
+}
+
+void bkt(int k) {
+    for (int i = 1; i &lt;= n; i++) {   // încerc pe rând fiecare candidat
+        v[k] = i;
+        if (valid(k)) {
+            if (k == n)              // soluție completă
+                tipar();
+            else
+                bkt(k + 1);          // merg la nivelul următor
+        }
+    }                                // am epuizat candidații: revin la k - 1
+}
+
+int main() {
+    cin &gt;&gt; n;
+    bkt(1);
+    return 0;
+}</code></pre>
+    </div>
+  </section>
+
+  <!-- 04 -->
+  <section class="board" id="b4">
+    <div class="board-head"><span class="no">04</span><h2>Unde apare în <u>viața reală</u>?</h2></div>
+    <p class="cap">Backtracking-ul e potrivit oricând trebuie să alegi o succesiune de decizii care respectă niște reguli, iar o alegere greșită se vede abia mai târziu. Apasă pe un rând ca să vezi cum se „traduce” problema.</p>
+    <div class="apps" id="apps"></div>
+    <p class="note" id="appInfo" aria-live="polite"></p>
+  </section>
+
+  <!-- 05 -->
+  <section class="board" id="b5">
+    <div class="board-head"><span class="no">05</span><h2>Aplicația 1: ieșirea din <u>labirint</u></h2></div>
+    <p class="cap">Labirintul e o matrice: <b>0</b> = culoar liber, <b>1</b> = perete. Un robot pornește din <b>S</b> și caută ieșirea <b>E</b>, mergând doar sus, dreapta, jos, stânga (în această ordine). Pe drum își scrie în fiecare celulă numărul pasului. Când se blochează, se întoarce: celula devine roșie, adică „încercat, nu duce nicăieri”.</p>
+    <div class="ctrls">
+      <div class="ctl"><span>ce caută robotul</span><div class="seg" role="group" aria-label="Modul" id="mzMode"></div></div>
+      <label class="ctl" for="mzSpeed">viteza <output id="mzSpeedO">5</output><input type="range" id="mzSpeed" min="1" max="10" value="5"></label>
+    </div>
+    <div class="ctrls">
+      <button class="btn" type="button" id="mzRun">▶ pornește robotul</button>
+      <button class="btn ghost" type="button" id="mzPause" disabled>⏸ pauză</button>
+      <button class="btn ghost" type="button" id="mzInstant">⏭ direct la rezultat</button>
+      <button class="btn ghost" type="button" id="mzNew">labirint nou</button>
+      <button class="btn ghost" type="button" id="mzClear">șterge urmele</button>
+    </div>
+    <div class="ctrls">
+      <div class="ctl"><span>editează cu mouse-ul</span><div class="seg" role="group" aria-label="Unealta" id="mzTool"></div></div>
+      <label class="chk"><input type="checkbox" id="mzLoops" checked> labirint cu mai multe drumuri</label>
+      <label class="chk"><input type="checkbox" id="mzBug"> simulează greșeala: uit să eliberez celula la revenire</label>
+    </div>
+    <div class="maze" id="maze" aria-label="Labirintul"></div>
+    <div class="mzstats">
+      <div><span>apeluri bkt</span><b id="mzCalls">0</b></div>
+      <div><span>drumuri găsite</span><b id="mzSols">0</b></div>
+      <div><span>cel mai scurt</span><b id="mzBest">–</b></div>
+      <div><span>ramuri tăiate</span><b id="mzCuts">0</b></div>
+    </div>
+    <span class="stat info" id="mzMsg" aria-live="polite"></span>
+    <div class="lgd">
+      <span style="--c:var(--app)"><i></i>drumul curent (numărul = pasul k)</span>
+      <span style="--c:var(--red)"><i></i>încercat și abandonat</span>
+      <span style="--c:var(--green)"><i></i>drumul găsit</span>
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="board" id="b6">
+    <div class="board-head"><span class="no">06</span><h2>Labirintul, în <u>C++</u></h2></div>
+    <p class="cap">Aici „stiva” nu mai e un vector: e chiar matricea. Celula <code>a[x][y]</code> primește numărul pasului când robotul trece prin ea și redevine 0 la revenire. Două trucuri clasice: <b>bordarea</b> matricei cu pereți (ca să nu ieșim din ea) și vectorii de deplasare <code>dx</code>, <code>dy</code>.</p>
+    <div class="row2">
+      <div class="code">
+        <div class="bar"><span>labirint.cpp · toate drumurile</span><button type="button" data-copy>Copiază</button></div>
+        <pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int n, m, a[22][22];      // 0 = liber, -1 = perete, k &gt; 0 = pasul k
+int xs, ys, xf, yf;       // start și ieșire
+int dx[] = {-1, 0, 1, 0}; // N, E, S, V
+int dy[] = { 0, 1, 0, -1};
+int nrsol;
+
+void tipar() {
+    nrsol++;
+    cout &lt;&lt; "Drumul " &lt;&lt; nrsol &lt;&lt; ":\n";
+    for (int i = 1; i &lt;= n; i++) {
+        for (int j = 1; j &lt;= m; j++)
+            cout &lt;&lt; (a[i][j] == -1 ? 0 : a[i][j]) &lt;&lt; ' ';
+        cout &lt;&lt; '\n';
+    }
+}
+
+void bkt(int x, int y, int k) {
+    a[x][y] = k;                    // pasul k al drumului
+    if (x == xf &amp;&amp; y == yf)         // am ajuns la ieșire
+        tipar();
+    else
+        for (int d = 0; d &lt; 4; d++) {
+            int i = x + dx[d], j = y + dy[d];
+            if (a[i][j] == 0)       // liber și nevizitat
+                bkt(i, j, k + 1);
+        }
+    a[x][y] = 0;                    // revenire: eliberez celula
+}
+
+int main() {
+    cin &gt;&gt; n &gt;&gt; m;
+    for (int i = 0; i &lt;= n + 1; i++)    // bordez cu pereți
+        for (int j = 0; j &lt;= m + 1; j++)
+            a[i][j] = -1;
+    for (int i = 1; i &lt;= n; i++)
+        for (int j = 1; j &lt;= m; j++) {
+            int v;
+            cin &gt;&gt; v;               // 1 = perete, 0 = liber
+            a[i][j] = (v == 1 ? -1 : 0);
+        }
+    cin &gt;&gt; xs &gt;&gt; ys &gt;&gt; xf &gt;&gt; yf;
+    bkt(xs, ys, 1);
+    if (nrsol == 0)
+        cout &lt;&lt; "Nu exista drum\n";
+    return 0;
+}</code></pre>
+      </div>
+      <div style="display:grid; gap:18px; align-content:start">
+        <div class="code">
+          <div class="bar"><span>labirint.in</span><button type="button" data-copy>Copiază</button></div>
+          <pre><code class="language-plaintext">3 4
+0 0 0 0
+0 1 1 0
+0 0 0 0
+1 1 3 4</code></pre>
+        </div>
+        <div class="code good">
+          <div class="bar"><span>ieșirea programului</span></div>
+          <pre><code class="language-plaintext">Drumul 1:
+1 2 3 4
+0 0 0 5
+0 0 0 6
+Drumul 2:
+1 0 0 0
+2 0 0 0
+3 4 5 6</code></pre>
+        </div>
+        <div class="code">
+          <div class="bar"><span>doar drumul minim: schimbările</span><button type="button" data-copy>Copiază</button></div>
+          <pre><code class="language-cpp">int best = 1000000, sol[22][22];
+
+void bkt(int x, int y, int k) {
+    if (k &gt;= best)       // tăiere: de aici nu mai
+        return;          // iese un drum mai scurt
+    a[x][y] = k;
+    if (x == xf &amp;&amp; y == yf) {
+        best = k;        // drum mai scurt: îl salvez
+        for (int i = 1; i &lt;= n; i++)
+            for (int j = 1; j &lt;= m; j++)
+                sol[i][j] = (a[i][j] &gt; 0 ? a[i][j] : 0);
+    }
+    else
+        for (int d = 0; d &lt; 4; d++) {
+            int i = x + dx[d], j = y + dy[d];
+            if (a[i][j] == 0)
+                bkt(i, j, k + 1);
+        }
+    a[x][y] = 0;
+}</code></pre>
+        </div>
+      </div>
+    </div>
+    <p class="note"><b>Observă:</b> primul drum găsit nu e neapărat cel mai scurt. Depinde de ordinea în care încerci direcțiile. Schimbă ordinea în <code>dx</code>/<code>dy</code> și compară rezultatele. Condiția <code>if (k &gt;= best) return;</code> se numește <b>tăiere</b> (în engleză, <i>pruning</i> sau <i>branch and bound</i>): nu mai continui un drum care e deja cel puțin la fel de lung ca cel mai bun găsit.</p>
+  </section>
+
+  <!-- 07 -->
+  <section class="board" id="b7">
+    <div class="board-head"><span class="no">07</span><h2>Aplicația 2: <u>ruta</u> pe hartă</h2></div>
+    <p class="cap">O hartă e tot un labirint: intersecțiile sunt nodurile unui <b>graf</b>, străzile sunt muchiile, iar pe fiecare stradă scriem câte minute durează drumul. Aplicațiile de navigare răspund la întrebarea: „care e cel mai rapid drum de aici până acolo?”. Mai jos, o hartă simplificată a unui oraș imaginar. Alege de unde pleci și unde ajungi și lasă backtracking-ul să caute.</p>
+    <div class="ctrls">
+      <label class="ctl" for="rtFrom">pornire<select id="rtFrom" class="sel"></select></label>
+      <label class="ctl" for="rtTo">destinație<select id="rtTo" class="sel"></select></label>
+      <button class="btn ghost" type="button" id="rtSwap">⇅ inversează</button>
+      <label class="chk"><input type="checkbox" id="rtTraffic"> trafic la ora de vârf</label>
+      <label class="chk"><input type="checkbox" id="rtPrune" checked> cu tăiere (branch and bound)</label>
+    </div>
+    <div class="ctrls">
+      <button class="btn" type="button" id="rtRun">▶ caută ruta</button>
+      <button class="btn ghost" type="button" id="rtInstant">⏭ direct la rezultat</button>
+      <label class="ctl" for="rtSpeed">viteza <output id="rtSpeedO">5</output><input type="range" id="rtSpeed" min="1" max="10" value="5"></label>
+    </div>
+    <div class="mapcard">
+      <div class="maptop"><span>📍 Navigare · simulare</span><span id="rtEta">alege o rută</span></div>
+      <div class="fig"><svg id="dMap" viewBox="0 0 760 440" role="img" aria-label="Harta unui oraș imaginar cu 12 intersecții și străzile dintre ele"></svg></div>
+    </div>
+    <p class="cap">Apasă pe o stradă ca s-o închizi (lucrări) sau s-o redeschizi. Cu „trafic la ora de vârf”, străzile roșii durează de trei ori mai mult.</p>
+    <div class="mzstats">
+      <div><span>apeluri bkt</span><b id="rtCalls">0</b></div>
+      <div><span>rute complete găsite</span><b id="rtSols">0</b></div>
+      <div><span>cea mai rapidă</span><b id="rtBest">–</b></div>
+      <div><span>ramuri tăiate</span><b id="rtCuts">0</b></div>
+    </div>
+    <div class="routes" id="rtAlt"></div>
+    <span class="stat info" id="rtMsg" aria-live="polite"></span>
+  </section>
+
+  <!-- 08 -->
+  <section class="board" id="b8">
+    <div class="board-head"><span class="no">08</span><h2>Merge și pentru harta <u>lumii</u>?</h2></div>
+    <p class="cap">Backtracking-ul încearcă, în cel mai rău caz, <b>toate</b> drumurile. Numărul lor crește exponențial. Pe o rețea pătrată de străzi cu <i>n</i> intersecții pe latură, iată câte drumuri fără repetarea vreunei intersecții există între două colțuri opuse:</p>
+    <div class="ctrls">
+      <label class="ctl" for="exN">intersecții pe latură <output id="exNO">5</output><input type="range" id="exN" min="2" max="10" value="5"></label>
+      <span class="stat" id="exStat"></span>
+    </div>
+    <div class="fig"><svg id="dExp" viewBox="0 0 760 300" role="img" aria-label="Numărul de drumuri crește exponențial cu mărimea rețelei"></svg></div>
+    <h3 class="mini">Ce fac atunci aplicațiile <u>reale</u>?</h3>
+    <p class="cap">Folosesc algoritmi de <b>drum minim</b> din familia lui <b>Dijkstra</b> (de exemplu A*), care nu încearcă toate drumurile, ci extind mereu cea mai apropiată intersecție încă neterminată. La asta adaugă multă pregătire făcută dinainte pe hartă, plus date de trafic actualizate continuu. Mai jos, aceeași căutare de pe tabla 7, cu cele trei metode, pentru pornirea și destinația alese acolo:</p>
+    <div class="tbl"><table class="cmds plain" id="exCmp"></table></div>
+    <p class="cap">Pe un oraș cu 12 intersecții, tăierea face backtracking-ul aproape la fel de rapid ca Dijkstra. Diferența uriașă apare când harta crește: backtracking-ul urmează graficul de mai sus, pe când Dijkstra crește cam cu numărul de străzi.</p>
+    <p class="note"><b>Concluzia:</b> backtracking-ul e excelent când problema e mică sau când regulile taie repede majoritatea ramurilor (Sudoku, orare, labirinturi de concurs). Pentru drumul minim pe o hartă cu milioane de intersecții, e nevoie de alți algoritmi. Pe ei îi vei întâlni la teoria grafurilor.</p>
+  </section>
+
+  <!-- 09 -->
+  <section class="board" id="b9">
+    <div class="board-head"><span class="no">09</span><h2>Greșeli <u>frecvente</u></h2></div>
+    <div class="traps">
+      <div class="trap wide">
+        <h3><span>✗</span> uiți să eliberezi celula la revenire</h3>
+        <p class="cap">Fără <code>a[x][y] = 0;</code> la finalul lui <code>bkt</code>, o celulă prin care a trecut un drum abandonat rămâne „ocupată” pentru totdeauna. Robotul ratează drumuri care există. Încearcă pe tabla 5 căsuța „simulează greșeala”.</p>
+        <div class="row2">
+          <div class="code bad"><div class="bar"><span>greșit</span></div><pre><code class="language-cpp">void bkt(int x, int y, int k) {
+    a[x][y] = k;
+    ...
+    // lipsește revenirea
+}</code></pre></div>
+          <div class="code good"><div class="bar"><span>corect</span></div><pre><code class="language-cpp">void bkt(int x, int y, int k) {
+    a[x][y] = k;
+    ...
+    a[x][y] = 0;   // revenire
+}</code></pre></div>
+        </div>
+      </div>
+      <div class="trap"><h3><span>✗</span> ieși din matrice</h3><p class="cap">Fără bordare, <code>a[0][y]</code> sau <code>a[x][m + 1]</code> citește memorie străină. Bordează cu -1 sau verifică <code>1 ≤ i ≤ n</code>, <code>1 ≤ j ≤ m</code>.</p></div>
+      <div class="trap"><h3><span>✗</span> nu marchezi celula vizitată</h3><p class="cap">Robotul merge stânga, dreapta, stânga, dreapta… la nesfârșit, până la <i>stack overflow</i>.</p></div>
+      <div class="trap"><h3><span>✗</span> crezi că primul drum e cel mai scurt</h3><p class="cap">Nu e garantat. Pentru minim, compari toate drumurile sau folosești tăierea cu <code>best</code>.</p></div>
+      <div class="trap"><h3><span>✗</span> salvezi soluția prea târziu</h3><p class="cap">La revenire, matricea se golește. Copiază drumul în <code>sol</code> chiar în momentul în care îl găsești.</p></div>
+      <div class="trap"><h3><span>✗</span> pornești de la o celulă-perete</h3><p class="cap">Verifică datele de intrare: dacă start sau ieșire e perete, nu există drum.</p></div>
+      <div class="trap"><h3><span>✗</span> backtracking pe orice</h3><p class="cap">Pe o hartă mare, timpul crește exponențial (tabla 8). Întreabă-te întâi dacă există un algoritm mai bun.</p></div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="board" id="b10">
+    <div class="board-head"><span class="no">10</span><h2><u>Verifică-te</u></h2></div>
+    <ol class="quiz" id="quiz"></ol>
+    <span class="stat info" id="quizScore" aria-live="polite"></span>
+  </section>
+
+  <!-- 11 -->
+  <section class="board" id="b11">
+    <div class="board-head"><span class="no">11</span><h2><u>Probleme</u></h2></div>
+    <ol class="exs">
+      <li><b>1</b><h3>Toate drumurile</h3>
+        <ul>
+          <li>citiți labirintul din <code>labirint.in</code> și afișați toate drumurile de la S la E, numerotate</li>
+          <li>la final, afișați numărul de drumuri</li>
+        </ul>
+        <span class="q">Câte drumuri are labirintul din exemplu?</span>
+      </li>
+      <li><b>2</b><h3>Cel mai scurt drum</h3>
+        <ul>
+          <li>afișați doar drumul cu cele mai puține celule</li>
+          <li>numărați apelurile lui <code>bkt</code> cu și fără tăiere</li>
+        </ul>
+        <span class="q">De câte ori se reduce numărul de apeluri?</span>
+      </li>
+      <li><b>3</b><h3>Labirintul cu monede</h3>
+        <ul>
+          <li>în unele celule sunt monede (valori &gt; 1 în matrice)</li>
+          <li>găsiți drumul spre ieșire care adună cele mai multe monede</li>
+        </ul>
+        <span class="q">Mai merge tăierea cu <code>best</code>? De ce?</span>
+      </li>
+      <li><b>4</b><h3>Săritura calului</h3>
+        <ul>
+          <li>un cal de șah pornește din colțul unei table n × n (n ≤ 5)</li>
+          <li>trebuie să treacă prin toate pătratele, o singură dată</li>
+          <li>8 direcții în loc de 4: doar vectorii <code>dx</code>, <code>dy</code> se schimbă</li>
+        </ul>
+      </li>
+      <li><b>5</b><h3>Harta orașului</h3>
+        <ul>
+          <li>graful din tabla 7, ca matrice de costuri (0 = nu există stradă)</li>
+          <li>afișați toate rutele de la x la y care durează cel mult T minute</li>
+          <li>apoi: cea mai rapidă rută care trece obligatoriu prin Bibliotecă</li>
+        </ul>
+      </li>
+      <li><b>★</b><h3>Proiect: străzi închise</h3>
+        <ul>
+          <li>citiți dintr-un fișier lista străzilor închise și ocoliți-le</li>
+          <li>bonus: trafic la ora de vârf, ca pe tabla 7 (costuri înmulțite)</li>
+        </ul>
+      </li>
+    </ol>
+    <div class="tbl">
+      <table class="cmds">
+        <tr><td>ideea</td><td>construiești soluția pas cu pas; dacă un pas nu duce nicăieri, revii și încerci altceva</td></tr>
+        <tr><td>labirint</td><td><code>a[x][y] = k</code> la intrare, <code>a[x][y] = 0</code> la revenire · bordare · <code>dx</code>, <code>dy</code></td></tr>
+        <tr><td>minim</td><td><code>if (k &gt;= best) return;</code> · salvezi soluția când o găsești</td></tr>
+        <tr><td>limite</td><td>timp exponențial: pe hărți mari, aplicațiile folosesc algoritmi de drum minim (Dijkstra, A*)</td></tr>
+      </table>
+    </div>
+    <footer>Material didactic realizat pentru clasa a XI-a, profilul matematică-informatică, resursă educațională deschisă.</footer>
+  </section>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (window.hljs) { try { hljs.highlightAll(); } catch (e) {} }
+
+  const INK = '#24365C', INK2 = '#4F6690', MUTE = '#9AAAC4', BLUE = '#1D5FBF', RED = '#D03A2F', GREEN = '#2E8B3E', ORANGE = '#D9822B', FILL = '#E3EDFC';
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const fmt = (n) => n.toLocaleString('ro-RO');
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function pen(svg, seed) {
+    const rc = window.rough ? rough.svg(svg) : null;
+    const o = (x) => Object.assign({ roughness: 1.1, bowing: 0.8, strokeWidth: 2, stroke: INK, seed: seed || 3, hachureGap: 5, fillWeight: 1.4 }, x || {});
+    function plain(tag, a, x) {
+      x = o(x);
+      a.stroke = x.stroke; a['stroke-width'] = x.strokeWidth; a.fill = x.fill || 'none';
+      if (x.fill && x.fillStyle !== 'solid') a['fill-opacity'] = 0.28;
+      if (x.strokeLineDash) a['stroke-dasharray'] = x.strokeLineDash.join(' ');
+      return el(tag, a, svg);
+    }
+    const p = {
+      line: (x1, y1, x2, y2, x) => rc ? svg.appendChild(rc.line(x1, y1, x2, y2, o(x))) : plain('line', { x1, y1, x2, y2 }, x),
+      rect: (x0, y0, w, h, x) => rc ? svg.appendChild(rc.rectangle(x0, y0, w, h, o(x))) : plain('rect', { x: x0, y: y0, width: w, height: h }, x),
+      circle: (cx, cy, d, x) => rc ? svg.appendChild(rc.circle(cx, cy, d, o(x))) : plain('circle', { cx, cy, r: d / 2 }, x),
+      poly: (pts, x) => rc ? svg.appendChild(rc.linearPath(pts, o(x))) : plain('polyline', { points: pts.map((q) => q.join(',')).join(' ') }, x),
+      path: (d, x) => rc ? svg.appendChild(rc.path(d, o(x))) : plain('path', { d }, x),
+      text(x, y, s, cls, anchor, fill) {
+        const t = el('text', { x, y, class: cls || 't', 'text-anchor': anchor || 'start' }, svg);
+        if (fill) t.style.fill = fill;
+        t.textContent = s; return t;
+      },
+      arrow(x1, y1, x2, y2, x) {
+        p.line(x1, y1, x2, y2, x);
+        const a = Math.atan2(y2 - y1, x2 - x1), L = 10;
+        p.line(x2, y2, x2 - L * Math.cos(a - 0.45), y2 - L * Math.sin(a - 0.45), x);
+        p.line(x2, y2, x2 - L * Math.cos(a + 0.45), y2 - L * Math.sin(a + 0.45), x);
+      },
+      clear() { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+    };
+    return p;
+  }
+  function seg(container, items, cur, onPick) {
+    container.innerHTML = '';
+    items.forEach((it) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = it.label; b.dataset.v = it.v;
+      b.setAttribute('aria-pressed', String(it.v === cur));
+      b.addEventListener('click', () => {
+        container.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        onPick(it.v);
+      });
+      container.appendChild(b);
+    });
+  }
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rate = (s) => Math.pow(2, s - 3);   // evenimente pe cadru
+
+  // labirint: generare cu... backtracking (DFS cu stivă)
+  function makeRng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+  function genMaze(R, C, rng, extra) {
+    const g = Array.from({ length: R }, () => new Array(C).fill(1));
+    const st = [[1, 1]]; g[1][1] = 0;
+    while (st.length) {
+      const [r, c] = st[st.length - 1];
+      const nb = [[-2, 0], [0, 2], [2, 0], [0, -2]].map(([dr, dc]) => [r + dr, c + dc, r + dr / 2, c + dc / 2]).filter(([nr, nc]) => nr > 0 && nc > 0 && nr < R - 1 && nc < C - 1 && g[nr][nc] === 1);
+      if (!nb.length) { st.pop(); continue; }
+      const [nr, nc, wr, wc] = nb[Math.floor(rng() * nb.length)];
+      g[wr][wc] = 0; g[nr][nc] = 0; st.push([nr, nc]);
+    }
+    let tries = 0;
+    while (extra > 0 && tries++ < 2000) {
+      const r = 1 + Math.floor(rng() * (R - 2)), c = 1 + Math.floor(rng() * (C - 2));
+      if (g[r][c] !== 1) continue;
+      const h = r % 2 === 1 && c % 2 === 0 && g[r][c - 1] === 0 && g[r][c + 1] === 0;
+      const v = r % 2 === 0 && c % 2 === 1 && g[r - 1][c] === 0 && g[r + 1][c] === 0;
+      if (h || v) { g[r][c] = 0; extra--; }
+    }
+    return g;
+  }
+  const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];   // N, E, S, V
+  function* solveMaze(g, s, e, mode, bug) {
+    const R = g.length, C = g[0].length;
+    const vis = Array.from({ length: R }, () => new Array(C).fill(0));
+    const stack = []; let best = Infinity, done = false;
+    function* rec(r, c, k) {
+      if (done) return;
+      if (mode === 'min' && k >= best) { yield { t: 'cut', r, c, k }; return; }
+      vis[r][c] = k; stack.push([r, c]);
+      yield { t: 'in', r, c, k };
+      if (r === e[0] && c === e[1]) {
+        if (k < best) best = k;
+        yield { t: 'sol', k, path: stack.slice() };
+        if (mode === 'first') done = true;
+      } else {
+        for (const [dr, dc] of DIRS) {
+          if (done) break;
+          const nr = r + dr, nc = c + dc;
+          if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;
+          if (g[nr][nc] === 1 || vis[nr][nc]) continue;
+          yield* rec(nr, nc, k + 1);
+        }
+      }
+      stack.pop();
+      if (!bug) vis[r][c] = 0;
+      yield { t: 'out', r, c, k, done };
+    }
+    yield* rec(s[0], s[1], 1);
+  }
+
+  // ---------- 01 hero: un robot care iese din labirint, în buclă ----------
+  (function () {
+    const svg = $('dHero');
+    const R = 9, C = 25, cs = 21, x0 = (760 - C * cs) / 2, y0 = 8;
+    let seed = 7, timer = 0;
+    function run() {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      const g = genMaze(R, C, makeRng(seed++), 6);
+      const cells = [];
+      for (let r = 0; r < R; r++) {
+        cells.push([]);
+        for (let c = 0; c < C; c++) {
+          cells[r].push(el('rect', { x: x0 + c * cs, y: y0 + r * cs, width: cs - 1, height: cs - 1, rx: 2, fill: g[r][c] ? INK : '#FFFFFF' }, svg));
+        }
+      }
+      const p = pen(svg, 3);
+      p.rect(x0 - 3, y0 - 3, C * cs + 5, R * cs + 5, { strokeWidth: 2.4 });
+      el('text', { x: x0 + cs + cs / 2 - 1, y: y0 + cs + 15, class: 'm', 'text-anchor': 'middle' }, svg).textContent = 'S';
+      el('text', { x: x0 + (C - 2) * cs + cs / 2 - 1, y: y0 + (R - 2) * cs + 15, class: 'm', 'text-anchor': 'middle' }, svg).textContent = 'E';
+      const it = solveMaze(g, [1, 1], [R - 2, C - 2], 'first', false);
+      const step = () => {
+        for (let q = 0; q < 2; q++) {
+          const n = it.next();
+          if (n.done) { timer = setTimeout(run, 2600); return; }
+          const ev = n.value;
+          if (ev.t === 'in') cells[ev.r][ev.c].setAttribute('fill', '#F6C58E');
+          else if (ev.t === 'out' && !ev.done) cells[ev.r][ev.c].setAttribute('fill', '#F4C7C2');
+          else if (ev.t === 'sol') ev.path.forEach(([r, c]) => cells[r][c].setAttribute('fill', '#9ED7A8'));
+        }
+        timer = setTimeout(step, 28);
+      };
+      if (reduced) { let n; while (!(n = it.next()).done) if (n.value.t === 'sol') n.value.path.forEach(([r, c]) => cells[r][c].setAttribute('fill', '#9ED7A8')); return; }
+      step();
+    }
+    run();
+    void timer;
+  })();
+
+  // ---------- 02 Tezeu și Ariadna: înainte și după ----------
+  function drawMyth(svg, after) {
+    const p = pen(svg, 9);
+    const WALL = { strokeWidth: 3.2, stroke: INK };
+    // trei ziduri pătrate, fiecare cu o deschidere
+    p.poly([[130, 290], [340, 290], [340, 30], [80, 30], [80, 290]], WALL);            // exterior, intrarea jos-stânga
+    p.poly([[255, 65], [115, 65], [115, 255], [305, 255], [305, 65]], WALL);           // inelul 2, deschis sus-dreapta
+    p.poly([[195, 220], [270, 220], [270, 100], [150, 100], [150, 220]], WALL);        // inelul 3, deschis jos
+    p.line(200, 65, 200, 100, WALL);                                                   // zid care face o fundătură
+    // Minotaurul, în centru
+    p.circle(244, 172, 26, { fill: '#D9C2A8', fillStyle: 'solid', stroke: INK, strokeWidth: 2 });
+    p.path('M 234 162 Q 224 150 228 140', { strokeWidth: 2.4 });
+    p.path('M 254 162 Q 264 150 260 140', { strokeWidth: 2.4 });
+    p.text(244, 210, 'Minotaurul', 'ms', 'middle');
+    // Ariadna
+    p.circle(30, 276, 16, { strokeWidth: 2 });
+    p.poly([[30, 284], [16, 322], [44, 322], [30, 284]], { fill: '#F6C58E', fillStyle: 'solid', stroke: ORANGE, strokeWidth: 2 });
+    p.text(30, 340, 'Ariadna', 'ms', 'middle');
+    const tezeu = (x, y) => {
+      p.circle(x, y, 14, { strokeWidth: 2 });
+      p.line(x, y + 7, x, y + 32, { strokeWidth: 2.2 });
+      p.line(x, y + 32, x - 8, y + 50, { strokeWidth: 2 }); p.line(x, y + 32, x + 8, y + 50, { strokeWidth: 2 });
+      p.line(x, y + 15, x + 14, y + 8, { strokeWidth: 2 });
+      p.line(x + 14, y + 8, x + 30, y - 10, { stroke: INK2, strokeWidth: 2.4 });
+      p.text(x - 14, y - 20, 'Tezeu', 'ms', 'middle');
+    };
+    if (!after) {
+      // Tezeu la intrare, cu ghemul primit; drumul e necunoscut
+      p.line(30, 296, 62, 300, { strokeWidth: 2 });
+      p.circle(70, 302, 14, { fill: '#F4B4AE', fillStyle: 'solid', stroke: RED, strokeWidth: 2 });
+      tezeu(104, 262);
+      [[97, 160], [210, 47], [287, 170], [210, 237], [130, 160]].forEach(([x, y]) => p.text(x, y + 8, '?', 'h', 'middle', MUTE));
+      return;
+    }
+    p.line(30, 296, 50, 304, { strokeWidth: 2 });
+    p.circle(56, 304, 14, { fill: '#F4B4AE', fillStyle: 'solid', stroke: RED, strokeWidth: 2 });
+    // firul roșu
+    const T = { stroke: RED, strokeWidth: 2.4, roughness: 0.8 };
+    p.poly([[56, 304], [105, 304], [105, 278], [97, 278], [97, 47], [280, 47], [280, 82]], T);
+    p.poly([[280, 82], [218, 82]], T);                                                 // spre fundătură…
+    p.poly([[218, 88], [280, 88]], { stroke: RED, strokeWidth: 1.8, roughness: 0.8, strokeLineDash: [5, 4] }); // …și înapoi
+    p.text(210, 80, '✗', 'm', 'middle', RED);
+    p.poly([[287, 88], [287, 237], [172, 237], [172, 192], [184, 182]], T);
+    p.text(18, 22, 'fundătură: înapoi pe fir', 'ms', 'start', RED);
+    p.arrow(120, 26, 204, 70, { stroke: RED, strokeWidth: 1.2, roughness: 0.6 });
+    tezeu(190, 148);
+  }
+  drawMyth($('dMythA'), false);
+  drawMyth($('dMyth'), true);
+
+  // ---------- 02 permutări, pas cu pas ----------
+  (function () {
+    const svg = $('dPerm');
+    const leaves = ['1-2-3', '1-3-2', '2-1-3', '2-3-1', '3-1-2', '3-2-1'];
+    const pos = { '': [380, 36] };
+    leaves.forEach((l, i) => {
+      const x = 70 + i * 124, parts = l.split('-');
+      pos[l] = [x, 250]; pos[parts.slice(0, 2).join('-')] = [x, 172];
+    });
+    ['1', '2', '3'].forEach((v, i) => { pos[v] = [(70 + 2 * i * 124 + 70 + (2 * i + 1) * 124) / 2, 104]; });
+    function* gen(n) {
+      const st = [];
+      function* rec(k) {
+        for (let v = 1; v <= n; v++) {
+          st[k] = v;
+          const ok = !st.slice(1, k).includes(v);
+          yield { t: 'try', k, v, ok, path: st.slice(1, k + 1) };
+          if (ok) {
+            if (k === n) yield { t: 'sol', path: st.slice(1, n + 1) };
+            else yield* rec(k + 1);
+          }
+        }
+        st.length = k;
+        yield { t: 'up', k, path: st.slice(1, k) };
+      }
+      yield* rec(1);
+    }
+    let it, ev, seen, sols, playing = 0;
+    function reset() { clearInterval(playing); playing = 0; $('pmPlay').textContent = '⏵ redă automat'; it = gen(3); ev = null; seen = new Set(['']); sols = new Set(); draw(); }
+    function step() {
+      const n = it.next();
+      if (n.done) { clearInterval(playing); playing = 0; $('pmPlay').textContent = '⏵ redă automat'; ev = { t: 'end' }; draw(); return false; }
+      ev = n.value;
+      if (ev.t === 'try' && ev.ok) seen.add(ev.path.join('-'));
+      if (ev.t === 'sol') sols.add(ev.path.join('-'));
+      draw(); return true;
+    }
+    function draw() {
+      const p = pen(svg, 5); p.clear();
+      const cur = ev && ev.path ? ev.path.join('-') : '';
+      const onPath = new Set(); if (ev && ev.path) { const pp = ev.t === 'try' && !ev.ok ? ev.path.slice(0, -1) : ev.path; for (let i = 0; i <= pp.length; i++) onPath.add(pp.slice(0, i).join('-')); }
+      Object.keys(pos).forEach((k) => {
+        if (!k) return;
+        const par = k.split('-').slice(0, -1).join('-');
+        const [x1, y1] = pos[par], [x2, y2] = pos[k];
+        const on = onPath.has(k);
+        p.line(x1, y1 + 17, x2, y2 - 17, { stroke: on ? ORANGE : seen.has(k) ? INK2 : '#C9D2E0', strokeWidth: on ? 3 : 1.6 });
+      });
+      Object.keys(pos).forEach((k) => {
+        const [x, y] = pos[k], on = onPath.has(k), isSol = sols.has(k);
+        const st = isSol ? { fill: '#D8F0DC', fillStyle: 'solid', stroke: GREEN, strokeWidth: 2.6 } : on ? { fill: '#FAE6D0', fillStyle: 'solid', stroke: ORANGE, strokeWidth: 2.6 } : seen.has(k) ? { stroke: INK, strokeWidth: 2 } : { stroke: '#C9D2E0', strokeWidth: 1.6 };
+        p.circle(x, y, 34, st);
+        p.text(x, y + 6, k ? k.split('-').pop() : 'start', k ? 'hs' : 'ms', 'middle', seen.has(k) ? INK : MUTE);
+        if (k.split('-').length === 3) p.text(x, y + 40, k.replace(/-/g, ' '), 'm', 'middle', isSol ? GREEN : MUTE);
+      });
+      ['nivelul 1: v[1]', 'nivelul 2: v[2]', 'nivelul 3: v[3]'].forEach((t, i) => p.text(8, [104, 172, 250][i] - 22, t, 'ms', 'start'));
+      if (ev && ev.t === 'try' && !ev.ok) {
+        const par = ev.path.slice(0, -1).join('-'), [x, y] = pos[par];
+        p.text(x + 26, y + 34, `✗ ${ev.v}`, 'hs', 'start', RED);
+      }
+      // stiva
+      const path = ev && ev.path ? ev.path : [];
+      let h = '<span class="lbl">v</span>';
+      for (let i = 1; i <= 3; i++) {
+        const v = path[i - 1], bad = ev && ev.t === 'try' && !ev.ok && i === ev.k;
+        h += `<span class="by8 ${bad ? 'esc' : v ? 'delim' : ''}">${v || '·'}<small>v[${i}]</small></span>`;
+      }
+      $('pmStack').innerHTML = h;
+      const msg = $('pmMsg');
+      if (!ev) { msg.className = 'stat info'; msg.textContent = 'apasă „pas”: bkt(1) începe pe nivelul 1'; }
+      else if (ev.t === 'try') { msg.className = 'stat ' + (ev.ok ? 'info' : 'ko'); msg.textContent = ev.ok ? `v[${ev.k}] = ${ev.v}: valid` + (ev.k < 3 ? `, merg la nivelul ${ev.k + 1}` : '') : `v[${ev.k}] = ${ev.v}: ${ev.v} e deja folosit, încerc următorul`; }
+      else if (ev.t === 'sol') { msg.className = 'stat ok'; msg.textContent = `k = n: soluția ${sols.size}: ${ev.path.join(' ')}`; }
+      else if (ev.t === 'up') { msg.className = 'stat info'; msg.textContent = ev.k > 1 ? `nu mai sunt valori pe nivelul ${ev.k}: revin la nivelul ${ev.k - 1}` : 'nivelul 1 epuizat: bkt(1) se termină'; }
+      else { msg.className = 'stat ok'; msg.textContent = `gata: ${sols.size} permutări`; }
+      $('pmStep').disabled = !!(ev && ev.t === 'end');
+    }
+    $('pmStep').addEventListener('click', step);
+    $('pmPlay').addEventListener('click', () => {
+      if (playing) { clearInterval(playing); playing = 0; $('pmPlay').textContent = '⏵ redă automat'; return; }
+      if (ev && ev.t === 'end') reset();
+      $('pmPlay').textContent = '⏸ oprește';
+      playing = setInterval(step, reduced ? 250 : 650);
+    });
+    $('pmReset').addEventListener('click', reset);
+    reset();
+  })();
+
+  // ---------- 04 aplicații ----------
+  (function () {
+    const A = [
+      { n: 'Labirint, robot de depozit', st: 'a k-a celulă a drumului', v: 'celula e liberă și nevizitată', s: 'am ajuns la ieșire', i: 'Roboții care se mișcă printre rafturi, aspiratoarele inteligente și personajele din jocuri au nevoie de un drum printre obstacole. Pe hărți mici, backtracking-ul îl găsește; pe tabla 5 îl vezi lucrând.' },
+      { n: 'Rută pe hartă (navigare)', st: 'a k-a intersecție', v: 'există stradă deschisă și n-am mai trecut pe acolo', s: 'am ajuns la destinație', i: 'Aceeași idee ca la labirint, dar fiecare stradă are o durată. Căutăm ruta cu suma minimă. Pe tabla 7 vezi căutarea; pe tabla 8, de ce pe hărți reale se folosesc alți algoritmi.' },
+      { n: 'Sudoku', st: 'cifra din a k-a căsuță goală', v: 'nu se repetă pe linie, coloană sau pătrat', s: 'toate căsuțele sunt completate', i: 'Aplicațiile de Sudoku folosesc backtracking ca să rezolve grile și ca să verifice că o grilă nouă are o singură soluție. Regulile taie foarte repede ramurile greșite.' },
+      { n: 'Orarul școlii', st: 'intervalul orar ales pentru a k-a oră de curs', v: 'profesorul, clasa și sala sunt libere atunci', s: 'toate orele au un loc', i: 'Orarele, programările la medic sau planificarea turelor sunt probleme de satisfacere a constrângerilor. Programele specializate pornesc de la backtracking și adaugă euristici (încep cu ora cea mai greu de plasat).' },
+      { n: 'Colorarea hărților, frecvențe radio', st: 'culoarea (frecvența) aleasă pentru țara (antena) k', v: 'nicio vecină nu are aceeași culoare', s: 'toate au primit o culoare', i: 'Două antene apropiate nu pot emite pe aceeași frecvență, la fel cum două țări vecine nu au aceeași culoare pe hartă. E aceeași problemă: colorarea unui graf.' },
+      { n: 'Bugetul pentru excursie', st: 'iau sau nu iau obiectul k (0 sau 1)', v: 'suma nu depășește bugetul', s: 'am decis pentru toate obiectele', i: 'Alegi dintre activități sau obiecte astfel încât să nu depășești bugetul și să obții cât mai mult. E problema rucsacului, rezolvată aici prin generarea submulțimilor.' }
+    ];
+    let sel = 1;
+    function render() {
+      $('apps').innerHTML = '<div class="tbl"><table class="cmds plain apptab"><thead><tr><th>problema</th><th>v[k] =</th><th>valid dacă</th><th>soluție când</th></tr></thead>' +
+        A.map((a, k) => `<tr class="${k === sel ? 'on' : ''}" data-k="${k}" tabindex="0"><td><b>${esc(a.n)}</b></td><td>${esc(a.st)}</td><td>${esc(a.v)}</td><td>${esc(a.s)}</td></tr>`).join('') + '</table></div>';
+      $('appInfo').innerHTML = `<b>${esc(A[sel].n)}.</b> ${esc(A[sel].i)}`;
+    }
+    $('apps').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-k]'); if (tr) { sel = +tr.dataset.k; render(); $('apps').querySelector(`tr[data-k="${sel}"]`)?.focus(); } });
+    $('apps').addEventListener('keydown', (e) => { const tr = e.target.closest('tr[data-k]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); sel = +tr.dataset.k; render(); $('apps').querySelector(`tr[data-k="${sel}"]`)?.focus(); } });
+    render();
+  })();
+
+  // ---------- 05 labirintul interactiv ----------
+  (function () {
+    const R = 13, C = 21, MAXEV = 600000;
+    const box = $('maze');
+    box.style.setProperty('--cols', C);
+    let g, S = [1, 1], E = [R - 2, C - 2], seed = 2026, mode = 'first', tool = 'wall';
+    let cells = [], it = null, raf = 0, paused = false, stats, bestPath = null, lastSol = null, robotT = 0;
+    function newMaze() { g = genMaze(R, C, makeRng(seed++), $('mzLoops').checked ? 14 : 0); S = [1, 1]; E = [R - 2, C - 2]; build(); }
+    function build() {
+      stop();
+      box.innerHTML = '';
+      cells = [];
+      for (let r = 0; r < R; r++) {
+        cells.push([]);
+        for (let c = 0; c < C; c++) {
+          const d = document.createElement('div');
+          d.className = 'mc'; d.dataset.r = r; d.dataset.c = c;
+          box.appendChild(d); cells[r].push(d);
+        }
+      }
+      paint();
+    }
+    function paint() {
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const d = cells[r][c];
+        d.className = 'mc' + (g[r][c] ? ' w' : '') + (r === S[0] && c === S[1] ? ' s' : '') + (r === E[0] && c === E[1] ? ' e' : '');
+        d.textContent = r === S[0] && c === S[1] ? 'S' : r === E[0] && c === E[1] ? 'E' : '';
+      }
+    }
+    function resetStats() { stats = { calls: 0, sols: 0, best: Infinity, cuts: 0, ev: 0 }; bestPath = null; lastSol = null; showStats(); }
+    function showStats() {
+      $('mzCalls').textContent = fmt(stats.calls); $('mzSols').textContent = fmt(stats.sols);
+      $('mzBest').textContent = stats.best < Infinity ? stats.best + ' celule' : '–'; $('mzCuts').textContent = fmt(stats.cuts);
+    }
+    function stop() { cancelAnimationFrame(raf); raf = 0; clearTimeout(robotT); it = null; paused = false; $('mzPause').disabled = true; $('mzPause').textContent = '⏸ pauză'; $('mzRun').disabled = false; }
+    function label(r, c, k) { const d = cells[r][c]; if (!(r === S[0] && c === S[1]) && !(r === E[0] && c === E[1])) d.textContent = k ? String(k) : ''; }
+    function markPath(path, cls, on) { path.forEach(([r, c]) => cells[r][c].classList.toggle(cls, on)); }
+    function apply(ev) {
+      stats.ev++;
+      const d = ev.r !== undefined ? cells[ev.r][ev.c] : null;
+      if (ev.t === 'in') { stats.calls++; d.classList.remove('d'); d.classList.add('p'); label(ev.r, ev.c, ev.k); }
+      else if (ev.t === 'out') { d.classList.remove('p'); if (!ev.done) { d.classList.add('d'); } label(ev.r, ev.c, 0); }
+      else if (ev.t === 'cut') { stats.calls++; stats.cuts++; d.classList.add('cut'); setTimeout(() => d.classList.remove('cut'), 300); }
+      else if (ev.t === 'sol') {
+        stats.sols++;
+        if (lastSol && mode === 'all') markPath(lastSol, 'f', false);
+        lastSol = ev.path;
+        if (mode === 'all') markPath(lastSol, 'f', true);
+        if (ev.k < stats.best) {
+          stats.best = ev.k;
+          if (bestPath) markPath(bestPath, 'b', false);
+          bestPath = ev.path; markPath(bestPath, 'b', true);
+        }
+      }
+    }
+    function finish(capped) {
+      cancelAnimationFrame(raf); raf = 0; it = null;
+      $('mzPause').disabled = true; $('mzRun').disabled = false;
+      if (lastSol && mode === 'all') markPath(lastSol, 'f', false);
+      showStats();
+      const m = $('mzMsg');
+      if (capped) { m.className = 'stat ko'; m.textContent = `m-am oprit după ${fmt(MAXEV)} de pași: prea multe drumuri. Tocmai asta discutăm pe tabla 8.`; }
+      else if (!bestPath) { m.className = 'stat ko'; m.textContent = $('mzBug').checked ? 'niciun drum găsit: celulele „ocupate” la revenire au blocat drumurile care există!' : 'nu există drum de la S la E'; }
+      else {
+        m.className = 'stat ok';
+        m.textContent = mode === 'first' ? `primul drum găsit: ${stats.best} celule (nu neapărat cel mai scurt)` : mode === 'all' ? `${fmt(stats.sols)} drumuri; cel mai scurt are ${stats.best} celule` : `cel mai scurt drum: ${stats.best} celule, cu ${fmt(stats.cuts)} ramuri tăiate`;
+        if ($('mzBug').checked && mode !== 'first') m.textContent += ' · cu greșeala activă, unele drumuri pot lipsi';
+        robot();
+      }
+    }
+    function robot() {
+      if (!bestPath || reduced) return;
+      let i = 0;
+      const go = () => {
+        if (i > 0) { const [r, c] = bestPath[i - 1]; cells[r][c].classList.remove('rb'); }
+        if (i >= bestPath.length) return;
+        const [r, c] = bestPath[i]; cells[r][c].classList.add('rb'); i++;
+        robotT = setTimeout(go, 70);
+      };
+      go();
+    }
+    let acc = 0;
+    function loop() {
+      if (!it) return;
+      acc += rate(+$('mzSpeed').value);
+      while (acc >= 1) {
+        acc--;
+        const n = it.next();
+        if (n.done) { finish(false); return; }
+        apply(n.value);
+        if (stats.ev > MAXEV) { finish(true); return; }
+      }
+      showStats();
+      raf = requestAnimationFrame(loop);
+    }
+    function start(instant) {
+      stop(); paint(); resetStats();
+      $('mzMsg').className = 'stat info'; $('mzMsg').textContent = 'robotul caută…';
+      it = solveMaze(g, S, E, mode, $('mzBug').checked);
+      if (instant) {
+        let n; while (!(n = it.next()).done) { apply(n.value); if (stats.ev > MAXEV) { finish(true); return; } }
+        finish(false); return;
+      }
+      $('mzRun').disabled = true; $('mzPause').disabled = false;
+      acc = 0; raf = requestAnimationFrame(loop);
+    }
+    $('mzRun').addEventListener('click', () => start(false));
+    $('mzInstant').addEventListener('click', () => {
+      if (it) { let n; while (!(n = it.next()).done) { apply(n.value); if (stats.ev > MAXEV) { finish(true); return; } } finish(false); }
+      else start(true);
+    });
+    $('mzPause').addEventListener('click', () => {
+      if (!it) return;
+      paused = !paused;
+      $('mzPause').textContent = paused ? '⏵ continuă' : '⏸ pauză';
+      if (paused) { cancelAnimationFrame(raf); raf = 0; } else raf = requestAnimationFrame(loop);
+    });
+    $('mzNew').addEventListener('click', () => { newMaze(); resetStats(); $('mzMsg').className = 'stat info'; $('mzMsg').textContent = 'labirint nou, generat tot cu backtracking'; });
+    $('mzClear').addEventListener('click', () => { stop(); paint(); resetStats(); $('mzMsg').textContent = ''; });
+    $('mzLoops').addEventListener('change', () => { seed--; newMaze(); resetStats(); });
+    $('mzSpeed').addEventListener('input', () => { $('mzSpeedO').textContent = $('mzSpeed').value; });
+    seg($('mzMode'), [{ v: 'first', label: 'primul drum' }, { v: 'all', label: 'toate drumurile' }, { v: 'min', label: 'drumul minim' }], mode, (v) => { mode = v; });
+    seg($('mzTool'), [{ v: 'wall', label: 'perete / culoar' }, { v: 'start', label: 'mută S' }, { v: 'end', label: 'mută E' }], tool, (v) => { tool = v; });
+    // editare
+    let painting = null;
+    function edit(d) {
+      const r = +d.dataset.r, c = +d.dataset.c;
+      if (tool === 'start') { if (!(r === E[0] && c === E[1])) { S = [r, c]; g[r][c] = 0; } }
+      else if (tool === 'end') { if (!(r === S[0] && c === S[1])) { E = [r, c]; g[r][c] = 0; } }
+      else {
+        if ((r === S[0] && c === S[1]) || (r === E[0] && c === E[1])) return;
+        if (painting === null) painting = g[r][c] ? 0 : 1;
+        g[r][c] = painting;
+      }
+      paint();
+    }
+    box.addEventListener('pointerdown', (e) => {
+      const d = e.target.closest('.mc'); if (!d) return;
+      stop(); resetStats(); $('mzMsg').textContent = '';
+      painting = null; edit(d);
+      if (tool === 'wall') box.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (painting === null || tool !== 'wall') return;
+      const d = document.elementFromPoint(e.clientX, e.clientY);
+      if (d && d.classList && d.classList.contains('mc') && box.contains(d)) edit(d);
+    });
+    const endPaint = () => { painting = null; };
+    box.addEventListener('pointerup', endPaint); box.addEventListener('pointercancel', endPaint);
+    newMaze(); resetStats();
+    $('mzMsg').textContent = 'alege ce caută robotul, apoi „pornește”';
+  })();
+
+  // ---------- 07 harta ----------
+  const NODES = [
+    ['Acasă', 70, 330], ['Școala', 210, 385], ['Parcul', 200, 240], ['Biblioteca', 335, 140], ['Piața', 355, 295],
+    ['Spitalul', 495, 385], ['Primăria', 505, 220], ['Muzeul', 470, 70], ['Gara', 655, 105], ['Stadionul', 650, 290], ['Mall-ul', 700, 400], ['Liceul', 95, 120]
+  ];
+  const EDGES = [
+    [0, 1, 6], [0, 2, 7], [0, 11, 9], [11, 2, 5], [11, 3, 10], [1, 2, 4], [1, 4, 8], [2, 3, 6], [2, 4, 5], [3, 4, 7], [3, 7, 6], [4, 6, 6],
+    [4, 5, 7], [1, 5, 12], [6, 7, 5], [6, 3, 8], [6, 9, 6], [7, 8, 8], [8, 6, 7], [8, 9, 9], [5, 9, 7], [9, 10, 5], [5, 10, 9]
+  ].map(([a, b, w]) => ({ a, b, w, closed: false, jam: false }));
+  [[2, 4], [4, 6], [6, 9], [1, 4]].forEach(([a, b]) => { const e = EDGES.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a)); if (e) e.jam = true; });
+  const mapState = { from: 0, to: 9, traffic: false };
+  const cost = (e) => e.w * (mapState.traffic && e.jam ? 3 : 1);
+  function adjacency() {
+    const adj = NODES.map(() => []);
+    EDGES.forEach((e) => { if (e.closed) return; adj[e.a].push([e.b, cost(e)]); adj[e.b].push([e.a, cost(e)]); });
+    adj.forEach((l) => l.sort((x, y) => x[0] - y[0]));
+    return adj;
+  }
+  function* routeSearch(adj, s, t, prune) {
+    const vis = new Array(adj.length).fill(false), path = [s];
+    let best = Infinity; vis[s] = true;
+    function* rec(u, c) {
+      yield { t: 'at', path: path.slice(), c };
+      if (u === t) {
+        const better = c < best; if (better) best = c;
+        yield { t: 'sol', path: path.slice(), c, better };
+        return;
+      }
+      for (const [v, w] of adj[u]) {
+        if (vis[v]) continue;
+        if (prune && c + w >= best) { yield { t: 'cut', path: path.concat(v), c: c + w }; continue; }
+        vis[v] = true; path.push(v);
+        yield* rec(v, c + w);
+        path.pop(); vis[v] = false;
+      }
+    }
+    yield* rec(s, 0);
+  }
+  function countSearch(prune) {
+    let calls = 0, sols = 0, best = Infinity;
+    for (const ev of routeSearch(adjacency(), mapState.from, mapState.to, prune)) {
+      if (ev.t === 'at') calls++;
+      if (ev.t === 'sol') { sols++; best = Math.min(best, ev.c); }
+    }
+    return { calls, sols, best };
+  }
+  function dijkstra() {
+    const adj = adjacency(), N = adj.length, d = new Array(N).fill(Infinity), done = new Array(N).fill(false);
+    let ops = 0; d[mapState.from] = 0;
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < N; i++) if (!done[i] && d[i] < Infinity && (u < 0 || d[i] < d[u])) u = i;
+      if (u < 0) break;
+      done[u] = true; ops++;
+      if (u === mapState.to) break;
+      for (const [v, w] of adj[u]) { ops++; if (d[u] + w < d[v]) d[v] = d[u] + w; }
+    }
+    return { ops, best: d[mapState.to] };
+  }
+  const onMapChange = [];
+
+  (function () {
+    const svg = $('dMap');
+    const P = (i) => [NODES[i][1], NODES[i][2]];
+    let it = null, raf = 0, stats, alts, acc = 0, carRaf = 0;
+    let gBase, gDyn, curLine, bestLine, car;
+    function fillSelects() {
+      ['rtFrom', 'rtTo'].forEach((id) => { $(id).innerHTML = NODES.map((n, i) => `<option value="${i}">${n[0]}</option>`).join(''); });
+      $('rtFrom').value = mapState.from; $('rtTo').value = mapState.to;
+    }
+    function base() {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      // fundal tip hartă
+      el('rect', { x: 0, y: 0, width: 760, height: 440, fill: '#F2EFE9', rx: 6 }, svg);
+      el('path', { d: 'M 560 0 C 600 60 540 150 600 200 C 650 240 760 230 760 230 L 760 0 Z', fill: '#DDEBD6' }, svg);
+      el('path', { d: 'M 0 440 C 80 410 140 430 170 440 Z', fill: '#DDEBD6' }, svg);
+      el('path', { d: 'M 0 190 C 120 200 160 170 260 190 C 380 215 420 180 520 200', fill: 'none', stroke: '#BFD9EF', 'stroke-width': 10, 'stroke-linecap': 'round' }, svg);
+      gBase = el('g', {}, svg);
+      gDyn = el('g', {}, svg);
+      const gLab = el('g', {}, svg);
+      EDGES.forEach((e, k) => {
+        const [x1, y1] = P(e.a), [x2, y2] = P(e.b);
+        const jam = mapState.traffic && e.jam;
+        el('line', { x1, y1, x2, y2, stroke: '#FFFFFF', 'stroke-width': 14, 'stroke-linecap': 'round' }, gBase);
+        el('line', { x1, y1, x2, y2, stroke: e.closed ? '#B9B9B9' : jam ? '#E2574C' : '#C9CFD8', 'stroke-width': e.closed ? 4 : 6, 'stroke-linecap': 'round', 'stroke-dasharray': e.closed ? '6 6' : 'none' }, gBase);
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const lab = e.closed ? 'închis' : cost(e) + ' min';
+        const w = lab.length * 7 + 10;
+        el('rect', { x: mx - w / 2, y: my - 10, width: w, height: 18, rx: 9, fill: e.closed ? '#FFE3E0' : '#FFFFFF', stroke: jam ? '#E2574C' : '#C9CFD8', 'stroke-width': 1 }, gLab);
+        const t = el('text', { x: mx, y: my + 3, class: 'ms', 'text-anchor': 'middle' }, gLab); t.textContent = lab; t.style.fill = e.closed ? RED : jam ? '#B33A30' : '#4B5360';
+        const hit = el('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 18, class: 'hit', tabindex: 0, role: 'button', 'aria-label': `Strada ${NODES[e.a][0]} – ${NODES[e.b][0]}: ${e.closed ? 'închisă' : cost(e) + ' minute'}` }, gLab);
+        const toggle = () => { e.closed = !e.closed; stopRun(); base(); onMapChange.forEach((f) => f()); };
+        hit.addEventListener('click', toggle);
+        hit.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+        void k;
+      });
+      bestLine = el('polyline', { fill: 'none', stroke: '#1A73E8', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0.9 }, gDyn);
+      curLine = el('polyline', { fill: 'none', stroke: ORANGE, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': '1 0' }, gDyn);
+      NODES.forEach(([n, x, y], i) => {
+        const isFrom = i === mapState.from, isTo = i === mapState.to;
+        el('circle', { cx: x, cy: y, r: 9, fill: '#FFFFFF', stroke: '#5F6B7A', 'stroke-width': 2.5 }, svg);
+        const t = el('text', { x, y: y - 16, class: 'ms', 'text-anchor': 'middle' }, svg);
+        t.textContent = n; t.style.fill = '#2A3442'; t.style.fontWeight = isFrom || isTo ? '700' : '400';
+        if (isFrom || isTo) {
+          const col = isFrom ? '#1E8E3E' : '#D93025';
+          el('path', { d: `M ${x} ${y - 4} C ${x - 14} ${y - 22} ${x - 12} ${y - 40} ${x} ${y - 40} C ${x + 12} ${y - 40} ${x + 14} ${y - 22} ${x} ${y - 4} Z`, fill: col, stroke: '#FFFFFF', 'stroke-width': 2, transform: 'translate(0,-6)' }, svg);
+          el('circle', { cx: x, cy: y - 34, r: 4.5, fill: '#FFFFFF' }, svg);
+          t.setAttribute('y', y + 26);
+        }
+      });
+      car = el('g', { opacity: 0 }, svg);
+      el('circle', { cx: 0, cy: 0, r: 11, fill: '#1A73E8', stroke: '#FFFFFF', 'stroke-width': 3 }, car);
+      el('path', { d: 'M -4 3 L 0 -6 L 4 3 L 0 1 Z', fill: '#FFFFFF' }, car);
+    }
+    const pts = (path) => path.map((i) => P(i).join(',')).join(' ');
+    function resetStats() { stats = { calls: 0, sols: 0, best: Infinity, cuts: 0, bestPath: null }; alts = []; show(); $('rtAlt').innerHTML = ''; }
+    function show() {
+      $('rtCalls').textContent = fmt(stats.calls); $('rtSols').textContent = fmt(stats.sols);
+      $('rtBest').textContent = stats.best < Infinity ? stats.best + ' min' : '–'; $('rtCuts').textContent = fmt(stats.cuts);
+    }
+    function stopRun() { cancelAnimationFrame(raf); cancelAnimationFrame(carRaf); raf = 0; it = null; $('rtRun').disabled = false; }
+    function apply(ev) {
+      if (ev.t === 'at') { stats.calls++; curLine.setAttribute('points', pts(ev.path)); curLine.setAttribute('stroke', ORANGE); }
+      else if (ev.t === 'cut') { stats.cuts++; curLine.setAttribute('points', pts(ev.path)); curLine.setAttribute('stroke', '#B9B9B9'); }
+      else if (ev.t === 'sol') {
+        stats.sols++; alts.push({ path: ev.path, c: ev.c });
+        if (ev.c < stats.best) { stats.best = ev.c; stats.bestPath = ev.path; bestLine.setAttribute('points', pts(ev.path)); }
+      }
+    }
+    function finish() {
+      cancelAnimationFrame(raf); raf = 0; it = null; $('rtRun').disabled = false;
+      curLine.setAttribute('points', '');
+      show();
+      const m = $('rtMsg');
+      if (!stats.bestPath) { m.className = 'stat ko'; m.textContent = 'nu există nicio rută: toate drumurile sunt închise'; $('rtEta').textContent = 'fără rută'; return; }
+      alts.sort((a, b) => a.c - b.c);
+      const uniq = []; alts.forEach((a) => { if (!uniq.some((u) => u.path.join() === a.path.join())) uniq.push(a); });
+      $('rtAlt').innerHTML = uniq.slice(0, 3).map((a, i) => `<div class="route ${i ? '' : 'on'}"><b>${a.c} min</b><span>${a.path.map((k) => esc(NODES[k][0])).join(' → ')}</span></div>`).join('') +
+        ($('rtPrune').checked ? '<p class="cap">Cu tăiere, backtracking-ul nu mai termină rutele lente, deci vezi doar rutele care, la momentul găsirii, erau cele mai bune.</p>' : '');
+      $('rtEta').textContent = `${stats.best} min · ${stats.bestPath.length - 1} străzi`;
+      m.className = 'stat ok';
+      m.textContent = `cea mai rapidă rută: ${stats.best} minute, găsită după ${fmt(stats.calls)} apeluri`;
+      drive(stats.bestPath);
+    }
+    function drive(path) {
+      cancelAnimationFrame(carRaf);
+      const P2 = path.map(P), L = []; let tot = 0;
+      for (let i = 1; i < P2.length; i++) { const d = Math.hypot(P2[i][0] - P2[i - 1][0], P2[i][1] - P2[i - 1][1]); L.push(d); tot += d; }
+      car.setAttribute('opacity', 1);
+      if (reduced) { const q = P2[P2.length - 1]; car.setAttribute('transform', `translate(${q[0]},${q[1]})`); return; }
+      const T = 2600, t0 = performance.now();
+      const frame = (now) => {
+        let s = Math.min(1, (now - t0) / T) * tot, i = 0;
+        while (i < L.length - 1 && s > L[i]) { s -= L[i]; i++; }
+        const a = P2[i], b = P2[i + 1], f = L[i] ? Math.min(1, s / L[i]) : 0;
+        const x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI + 90;
+        car.setAttribute('transform', `translate(${x},${y}) rotate(${ang})`);
+        if (now - t0 < T) carRaf = requestAnimationFrame(frame);
+      };
+      carRaf = requestAnimationFrame(frame);
+    }
+    function loop() {
+      if (!it) return;
+      acc += rate(+$('rtSpeed').value) / 3;
+      while (acc >= 1) { acc--; const n = it.next(); if (n.done) { finish(); return; } apply(n.value); }
+      show(); raf = requestAnimationFrame(loop);
+    }
+    function start(instant) {
+      stopRun(); base(); resetStats();
+      if (mapState.from === mapState.to) { $('rtMsg').className = 'stat ko'; $('rtMsg').textContent = 'alege o destinație diferită de pornire'; return; }
+      it = routeSearch(adjacency(), mapState.from, mapState.to, $('rtPrune').checked);
+      $('rtMsg').className = 'stat info'; $('rtMsg').textContent = 'caut… portocaliu = ruta încercată acum, albastru = cea mai bună de până acum';
+      $('rtEta').textContent = 'caut ruta…';
+      if (instant) { let n; while (!(n = it.next()).done) apply(n.value); finish(); return; }
+      $('rtRun').disabled = true; acc = 0; raf = requestAnimationFrame(loop);
+    }
+    $('rtRun').addEventListener('click', () => start(false));
+    $('rtInstant').addEventListener('click', () => { if (it) { let n; while (!(n = it.next()).done) apply(n.value); finish(); } else start(true); });
+    const changed = () => { stopRun(); base(); resetStats(); $('rtEta').textContent = 'alege o rută'; $('rtMsg').textContent = ''; onMapChange.forEach((f) => f()); };
+    $('rtFrom').addEventListener('change', () => { mapState.from = +$('rtFrom').value; changed(); });
+    $('rtTo').addEventListener('change', () => { mapState.to = +$('rtTo').value; changed(); });
+    $('rtSwap').addEventListener('click', () => { [mapState.from, mapState.to] = [mapState.to, mapState.from]; fillSelects(); changed(); });
+    $('rtTraffic').addEventListener('change', () => { mapState.traffic = $('rtTraffic').checked; changed(); });
+    $('rtPrune').addEventListener('change', changed);
+    $('rtSpeed').addEventListener('input', () => { $('rtSpeedO').textContent = $('rtSpeed').value; });
+    fillSelects(); base(); resetStats();
+  })();
+
+  // ---------- 08 explozia combinatorică ----------
+  (function () {
+    // valori exacte, ca text (ultimele depășesc precizia lui double)
+    const A = [null, '1', '2', '12', '184', '8512', '1262816', '575780564', '789360053252', '3266598486981642', '41044208702632496804'];
+    const grp = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const svg = $('dExp'), inp = $('exN');
+    const human = (s) => s < 1 ? 'sub o secundă' : s < 120 ? Math.round(s) + ' secunde' : s < 7200 ? Math.round(s / 60) + ' minute' : s < 172800 ? Math.round(s / 3600) + ' ore' : s < 3.15e7 * 2 ? Math.round(s / 86400) + ' zile' : fmt(Math.round(s / 3.15e7)) + ' ani';
+    function render() {
+      const n = +inp.value; $('exNO').textContent = n;
+      const p = pen(svg, 4); p.clear();
+      const x0 = 70, y0 = 250, H = 210, maxL = Math.log10(Number(A[10]));
+      p.line(x0, y0, 740, y0, { strokeWidth: 1.6 });
+      for (let k = 2; k <= 10; k++) {
+        const v = Number(A[k]), h = Math.max(4, Math.log10(v) / maxL * H), x = x0 + (k - 2) * 74 + 10, on = k === n;
+        p.rect(x, y0 - h, 50, h, { stroke: on ? RED : INK2, fill: on ? '#F9D6D3' : FILL, fillStyle: 'solid', strokeWidth: on ? 2.6 : 1.6 });
+        p.text(x + 25, y0 + 20, `${k}×${k}`, 'm', 'middle', on ? RED : INK);
+        const lab = v < 1e6 ? grp(A[k]) : '≈ ' + v.toExponential(1).replace('e+', '·10^');
+        p.text(x + 25, y0 - h - 8, lab, 'ms', 'middle', on ? RED : INK2);
+      }
+      p.text(x0, 24, 'număr de drumuri (scară logaritmică: fiecare treaptă = de 10 ori mai mult)', 'ts');
+      // grilă mică
+      const v = Number(A[n]), t = v / 1e8;
+      $('exStat').className = 'stat ' + (t > 3600 ? 'ko' : 'info');
+      $('exStat').textContent = `${grp(A[n])} drumuri · la 100 de milioane de drumuri pe secundă: ${human(t)}`;
+    }
+    inp.addEventListener('input', render); render();
+  })();
+  function updateCompare() {
+    const a = countSearch(false), b = countSearch(true), d = dijkstra();
+    const from = NODES[mapState.from][0], to = NODES[mapState.to][0];
+    const ok = (x) => (x === Infinity ? 'fără rută' : x + ' min');
+    $('exCmp').innerHTML = `<thead><tr><th>metoda (${esc(from)} → ${esc(to)})</th><th>pași</th><th>rezultat</th></tr></thead>` +
+      `<tr><td>backtracking, toate rutele</td><td><b>${fmt(a.calls)}</b> apeluri (${fmt(a.sols)} rute complete)</td><td>${ok(a.best)}</td></tr>` +
+      `<tr><td>backtracking cu tăiere</td><td><b>${fmt(b.calls)}</b> apeluri</td><td>${ok(b.best)}</td></tr>` +
+      `<tr><td>Dijkstra</td><td><b>${fmt(d.ops)}</b> pași (intersecții închise + străzi verificate)</td><td>${ok(d.best)}</td></tr>`;
+  }
+  onMapChange.push(updateCompare);
+  updateCompare();
+
+  // ---------- 10 quiz ----------
+  (function () {
+    const Q = [
+      { q: 'Ce face instrucțiunea a[x][y] = 0; de la sfârșitul funcției bkt din labirint?', o: ['Șterge peretele din celulă', 'Eliberează celula la revenire, ca alte drumuri s-o poată folosi', 'Marchează ieșirea', 'Oprește programul'], c: 1, e: 'E pasul de revenire: drumul curent nu mai trece prin celulă, deci ea redevine liberă pentru celelalte variante.' },
+      { q: 'De ce bordăm matricea labirintului cu -1?', o: ['Ca să fie mai frumoasă la afișare', 'Ca să numărăm drumurile', 'Ca robotul să meargă mai repede', 'Ca să nu ieșim din matrice fără verificări în plus'], c: 3, e: 'Celulele din afara labirintului devin pereți, deci condiția a[i][j] == 0 le respinge singură.' },
+      { q: 'Primul drum găsit de backtracking într-un labirint cu mai multe drumuri este:', o: ['Întotdeauna cel mai scurt', 'Întotdeauna cel mai lung', 'Nu neapărat cel mai scurt: depinde de ordinea direcțiilor', 'Mereu cel care merge în jos'], c: 2, e: 'Backtracking-ul încearcă direcțiile într-o ordine fixă. Primul drum găsit e primul în acea ordine, nu cel mai scurt.' },
+      { q: 'Ce rol are condiția if (k >= best) return;?', o: ['Numără soluțiile', 'Taie ramurile care nu mai pot da un drum mai scurt', 'Verifică dacă celula e perete', 'Afișează soluția'], c: 1, e: 'Dacă drumul curent e deja cel puțin la fel de lung ca cel mai bun, orice continuare ar fi mai lungă. Nu mai are rost s-o explorăm.' },
+      { q: 'De ce aplicațiile de navigare nu folosesc backtracking simplu pe toată harta?', o: ['Pentru că nu știu să programeze recursiv', 'Pentru că backtracking-ul dă rezultate greșite', 'Pentru că numărul de rute crește exponențial cu mărimea hărții', 'Pentru că hărțile nu sunt grafuri'], c: 2, e: 'Rezultatul ar fi corect, dar ar dura prea mult (tabla 8). Algoritmii de drum minim, ca Dijkstra sau A*, evită să încerce toate rutele.' },
+      { q: 'În problema orarului școlar rezolvată prin backtracking, v[k] poate reprezenta:', o: ['Intervalul orar ales pentru a k-a oră de curs', 'Numărul de elevi din clasa k', 'Nota de la materia k', 'Numărul de săli'], c: 0, e: 'La fiecare pas alegi un loc în orar pentru o oră de curs; „valid” verifică dacă profesorul, clasa și sala sunt libere.' }
+    ];
+    const ans = new Array(Q.length).fill(null);
+    function render() {
+      $('quiz').innerHTML = Q.map((x, i) => `<li><p class="qq">${i + 1}. ${esc(x.q)}</p><div class="opts">${x.o.map((o, j) => {
+        const cls = ans[i] === null ? '' : j === x.c ? 'right' : j === ans[i] ? 'wrong' : 'dim';
+        return `<button type="button" class="opt ${cls}" data-q="${i}" data-o="${j}" ${ans[i] !== null ? 'disabled' : ''}>${String.fromCharCode(97 + j)}) ${esc(o)}</button>`;
+      }).join('')}</div>${ans[i] !== null ? `<p class="fb ${ans[i] === x.c ? 'ok' : 'ko'}"><b>${ans[i] === x.c ? 'Corect.' : 'Nu chiar.'}</b> ${esc(x.e)}</p>` : ''}</li>`).join('');
+      const done = ans.filter((a) => a !== null).length, good = ans.filter((a, i) => a === Q[i].c).length;
+      $('quizScore').textContent = done ? `${good} din ${done} corecte` + (done === Q.length ? (good === Q.length ? ' · excelent!' : ' · recitește tablele de care ai nevoie') : '') : '';
+    }
+    $('quiz').addEventListener('click', (e) => {
+      const b = e.target.closest('.opt'); if (!b) return;
+      const i = +b.dataset.q; ans[i] = +b.dataset.o; render();
+      $('quiz').querySelectorAll('li')[i]?.querySelector('.fb')?.focus?.();
+    });
+    render();
+  })();
+
+  // ---------- mod întunecat ----------
+  const themeBtn = $('themeBtn'), root = document.documentElement;
+  function syncTheme() {
+    const dark = root.getAttribute('data-theme') === 'dark';
+    themeBtn.setAttribute('aria-pressed', String(dark));
+    themeBtn.textContent = dark ? '☀ mod luminos' : '☾ mod întunecat';
+  }
+  themeBtn.addEventListener('click', () => {
+    const dark = root.getAttribute('data-theme') !== 'dark';
+    if (dark) root.setAttribute('data-theme', 'dark'); else root.removeAttribute('data-theme');
+    try { localStorage.setItem('bkt-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    syncTheme();
+  });
+  syncTheme();
+
+  // ---------- copiere ----------
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const code = b.closest('.code').querySelector('code');
+      const sel = () => { const r = document.createRange(); r.selectNodeContents(code); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+      try { navigator.clipboard.writeText(code.innerText).then(() => { b.textContent = 'Copiat'; setTimeout(() => { b.textContent = 'Copiază'; }, 1400); }, sel); } catch (e) { sel(); }
+    });
+  });
+
+  // ---------- tabla curentă ----------
+  const navs = Array.from(document.querySelectorAll('.top nav a'));
+  const boards = Array.from(document.querySelectorAll('.board'));
+  let ticking = false;
+  function markActive() {
+    ticking = false;
+    const line = window.innerHeight / 3; let cur = boards[0];
+    boards.forEach((b) => { if (b.getBoundingClientRect().top <= line) cur = b; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = boards[boards.length - 1];
+    navs.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id));
+  }
+  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; setTimeout(markActive, 60); } }, { passive: true });
+  window.addEventListener('resize', markActive);
+  markActive();
+})();
+</script>
+</body>
+</html>

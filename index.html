@@ -1,128 +1,316 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kaan — Despre mine</title>
-<meta name="description" content="Site personal — Kaan">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lemma — The starting point for reasoning.</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-<script>
-  // Aplică tema salvată (sau pe cea a sistemului) înainte să se afișeze pagina
-  (function(){ var t=null; try{ t=localStorage.getItem('tema'); }catch(e){}
-    if(!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    document.documentElement.dataset.theme = t; })();
-</script>
-<link rel="stylesheet" href="style.css">
-</head>
-<body data-page="acasa">
-<canvas id="bg"></canvas>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#111;
+    --ink-2:#3a3a3a;
+    --muted:#555;
+    --line:#e3e3e3;
+    --blue:#3b7bff;
+    --blue-dark:#0b3fb3;
+    --pad:52px;
+    --maxw:1120px;
+    --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --serif:"Source Serif 4",Georgia,serif;
+    --display:"Newsreader",Georgia,serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--sans);color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
 
-<nav>
-  <a class="logo" href="index.html">&lt;kaan /&gt;</a>
-  <ul>
-    <li><a href="index.html" data-page="acasa">Acasă</a></li>
-    <li><a href="pasiuni.html" data-page="pasiuni">Pasiuni</a></li>
-    <li><a href="proiecte.html" data-page="proiecte">Proiecte</a></li>
-    <li><a href="predare.html" data-page="predare">Predare</a></li>
-    <li><a href="index.html#contact" data-page="contact">Contact</a></li>
-  </ul>
-</nav>
+  /* ---------- Header ---------- */
+  header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  nav.primary{height:71px;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);max-width:calc(var(--maxw) + 2*var(--pad));margin:0 auto}
+  .logo{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:500;letter-spacing:-.01em}
+  .logo svg{width:24px;height:28px}
+  .nav-links{display:flex;align-items:center;gap:31px}
+  .nav-links > a,.nav-links > .dd > button{font:400 14.5px/1 var(--sans);color:var(--ink-2);background:none;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 0;transition:color .15s}
+  .nav-links > a:hover,.nav-links > .dd > button:hover{color:#000}
+  .dd{position:relative}
+  .dd button svg{width:9px;height:9px;transition:transform .2s}
+  .dd:hover button svg,.dd:focus-within button svg{transform:rotate(180deg)}
+  .dd-menu{position:absolute;top:calc(100% + 14px);left:-16px;min-width:200px;background:#fff;border:1px solid var(--line);padding:8px 0;opacity:0;visibility:hidden;transform:translateY(-4px);transition:.18s ease;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+  .dd:hover .dd-menu,.dd:focus-within .dd-menu{opacity:1;visibility:visible;transform:none}
+  .dd-menu a{display:block;padding:9px 16px;font-size:14px;color:var(--ink-2)}
+  .dd-menu a:hover{background:#f6f7f9;color:#000}
+  .burger{display:none;background:none;border:0;width:28px;height:28px;cursor:pointer}
+  .burger span{display:block;height:1.5px;background:#111;margin:6px 0}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;min-height:max(680px, calc(100vh - 72px));display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:80px 24px 120px}
+  .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .hero-inner{position:relative;z-index:1;text-align:center}
+  .hero h1{font-family:var(--display);font-weight:300;font-size:clamp(44px,6.4vw,66px);letter-spacing:-.022em;line-height:1.08;color:#0a0a0a}
+  .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:50px}
+  .btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 24px;font:400 13px/1 var(--sans);border:1px solid #2a2a2a;color:#111;background:#fff;transition:background .15s,color .15s}
+  .btn .arr{font-size:13px;transition:transform .2s}
+  .btn:hover .arr{transform:translateX(3px)}
+  .btn.primary{background:#262626;color:#fff;border-color:#262626}
+  .btn.primary:hover{background:#000}
+  .btn:not(.primary):hover{background:#f4f4f4}
+  .jump{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:1;width:30px;height:30px;display:grid;place-items:center;border-radius:4px;color:#444;border:1.5px solid transparent;transition:.2s}
+  .jump:hover,.jump:focus-visible{color:var(--blue-dark);border-color:var(--blue-dark);outline:none}
+  .jump svg{width:14px;height:14px;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(3px)}}
+
+  /* ---------- Latest ---------- */
+  .wrap{max-width:calc(var(--maxw) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
+  #latest{scroll-margin-top:72px}
+  .latest{display:grid;grid-template-columns:1fr 370px;gap:40px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:30px}
+  .meta{display:flex;gap:16px;align-items:baseline;font:400 12px/1 var(--sans)}
+  .meta .cat{color:var(--blue)}
+  .meta .date{color:var(--ink-2)}
+
+  .feature{position:relative;padding:20px 16px 40px;display:grid;grid-template-columns:1fr 1.25fr;grid-template-rows:auto 1fr;column-gap:40px;row-gap:26px}
+  .feature .meta{grid-column:1/-1}
+  .feature h3{align-self:center;font:400 29px/1.13 var(--serif);letter-spacing:-.01em}
+  .feature .thumb{aspect-ratio:275/328;background:#efefef;border:1px solid #ddd;position:relative;overflow:hidden}
+  .feature .thumb::before{content:"";position:absolute;inset:0;background:
+      radial-gradient(circle at 35% 38%,#cfcfcf 0 18%,transparent 19%),
+      radial-gradient(ellipse at 35% 92%,#bdbdbd 0 34%,transparent 35%),
+      radial-gradient(circle at 70% 44%,#d9d9d9 0 16%,transparent 17%),
+      radial-gradient(ellipse at 72% 98%,#c8c8c8 0 32%,transparent 33%);}
+  .feature > a.cover{position:absolute;inset:0;z-index:2}
+  .feature:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+
+  .list{display:flex;flex-direction:column}
+  .item{position:relative;padding:12px 44px 12px 16px;border-bottom:1px solid var(--line);transition:background .15s}
+  .item:last-child{border-bottom:0}
+  .item:hover{background:#fafbfc}
+  .item h3{margin-top:9px;font:400 15.5px/1.3 var(--serif);color:#111}
+  .item .ic{position:absolute;right:20px;top:50%;transform:translateY(-50%);color:#888;font-size:12px;transition:transform .2s,color .2s}
+  .item:hover .ic{color:#111}
+  .item:hover .ic.int{transform:translate(3px,-50%)}
+  .item:hover .ic.ext{transform:translate(2px,calc(-50% - 2px))}
+  .item > a{position:absolute;inset:0}
+
+  .more{display:flex;justify-content:flex-end;gap:42px;padding:45px 0 52px}
+  .more a{font-size:13px;color:var(--blue-dark);display:inline-flex;gap:10px;align-items:center}
+  .more a:hover .arr{transform:translateX(3px)}
+  .more .arr{transition:transform .2s}
+
+  /* ---------- Footer ---------- */
+  footer{border-top:1px solid var(--line)}
+  .foot{display:flex;justify-content:space-between;align-items:center;height:68px;padding:0 42px}
+  .foot small{font-size:12.5px;color:var(--muted)}
+  .social{display:flex;gap:24px}
+  .social a{color:#333;display:grid;place-items:center;transition:color .15s}
+  .social a:hover{color:#000}
+  .social svg{width:19px;height:19px}
+
+  /* ---------- Reveal ---------- */
+  .reveal{opacity:0;transform:translateY(12px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:960px){
+    .latest{grid-template-columns:1fr;gap:0}
+    .list{border-top:1px solid var(--line)}
+  }
+  @media (max-width:760px){
+    :root{--pad:20px}
+    .nav-links{display:none}
+    .burger{display:block}
+    .nav-links.open{display:flex;position:absolute;top:71px;left:0;right:0;flex-direction:column;align-items:flex-start;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:12px 20px 20px}
+    .nav-links.open .dd-menu{position:static;opacity:1;visibility:visible;transform:none;border:0;box-shadow:none;padding:0 0 0 8px}
+    .feature{grid-template-columns:1fr}
+    .feature .thumb{max-width:320px}
+    .more{justify-content:flex-start;gap:28px}
+    .foot{padding:0 20px}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="primary" aria-label="Primary navigation">
+    <a class="logo" href="#" aria-label="Lemma — home">
+      <svg viewBox="0 0 24 28" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd0ff"/><stop offset="1" stop-color="#6f9bff"/></linearGradient></defs>
+        <polygon points="13,1 21,20 5,20" fill="url(#lg)"/>
+        <polygon points="13,1 16,20 9,20" fill="#9cb9ff"/>
+        <polygon points="3,20 23,20 24,27 0,27" fill="#111"/>
+      </svg>
+      Lemma
+    </a>
+    <div class="nav-links" id="navLinks">
+      <a href="#">Mission</a>
+      <div class="dd">
+        <button type="button">Research <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+        <div class="dd-menu"><a href="#">Publications</a><a href="#">Blog</a></div>
+      </div>
+      <div class="dd">
+        <button type="button">Formalizations <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+        <div class="dd-menu"><a href="#">Project One</a><a href="#">Project Two</a><a href="#">All formalizations</a></div>
+      </div>
+      <a href="#">Engineering</a>
+      <a href="#">Press</a>
+      <a href="#">Careers</a>
+    </div>
+    <button class="burger" aria-label="Menu" onclick="document.getElementById('navLinks').classList.toggle('open')"><span></span><span></span><span></span></button>
+  </nav>
+</header>
 
 <main>
-  <!-- ===== HERO ===== -->
   <section class="hero">
-    <p class="hello">Salut, eu sunt</p>
-    <h1>Kaan.</h1>
-    <p class="tagline">Teaching Assistant · ce mai faci, într-o propoziție.</p>
-    <p class="lead">Două-trei rânduri despre tine: cu ce te ocupi, ce predai, ce te pasionează și la ce lucrezi acum.</p>
-    <div class="btns">
-      <a class="btn solid" href="predare.html">Materiile mele</a>
-      <a class="btn" href="proiecte.html">Proiecte</a>
-      <a class="btn" href="#contact">Contact</a>
-    </div>
-  </section>
-
-  <!-- ===== DESPRE ===== -->
-  <section id="despre" class="reveal">
-    <h2><span>01.</span> Despre mine</h2>
-    <div class="about">
-      <div>
-        <p>Un paragraf despre povestea ta: de unde ai pornit, ce ai studiat și cum ai ajuns la ce faci azi.</p>
-        <p>Un paragraf despre activitatea de Teaching Assistant: ce materii susții, ce îți place la predare.</p>
-        <p>Câteva lucruri cu care lucrez des:</p>
-        <ul class="chips">
-          <li>Competența 1</li><li>Competența 2</li><li>Competența 3</li>
-          <li>Competența 4</li><li>Competența 5</li><li>Competența 6</li>
-        </ul>
-      </div>
-      <!-- Pune o poză în repository (ex. poza.jpg) și înlocuiește textul cu: <img src="poza.jpg" alt="Kaan"> -->
-      <div class="photo">poza ta aici</div>
-    </div>
-  </section>
-
-  <!-- ===== EXPLOREAZĂ ===== -->
-  <section class="reveal">
-    <h2><span>02.</span> Explorează</h2>
-    <div class="grid">
-      <a class="card" href="predare.html">
-        <div class="icon">🎓</div>
-        <h3>Predare</h3>
-        <p>Laboratoare, materiale și anunțuri pentru Numerical Methods și Communication Protocols.</p>
-        <span class="more">Vezi materiile →</span>
-      </a>
-      <a class="card" href="proiecte.html">
-        <div class="icon">🛠️</div>
-        <h3>Proiecte</h3>
-        <p>Lucruri pe care le-am construit, de la proiecte de cercetare la proiecte personale.</p>
-        <span class="more">Vezi proiectele →</span>
-      </a>
-      <a class="card" href="pasiuni.html">
-        <div class="icon">✨</div>
-        <h3>Pasiuni</h3>
-        <p>Ce fac când nu sunt la birou sau în laborator.</p>
-        <span class="more">Descoperă →</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- ===== EXPERIENȚĂ ===== -->
-  <section id="experienta" class="reveal">
-    <h2><span>03.</span> Experiență</h2>
-    <div class="timeline">
-      <div class="item">
-        <div class="when">2026 — prezent</div>
-        <h3>Teaching Assistant <small>@ Universitate</small></h3>
-        <p>Laboratoare de Numerical Methods și Communication Protocols.</p>
-      </div>
-      <div class="item">
-        <div class="when">2022 — 2024</div>
-        <h3>Rol anterior <small>@ Companie</small></h3>
-        <p>Responsabilități principale și ce ai învățat.</p>
-      </div>
-      <div class="item">
-        <div class="when">2018 — 2022</div>
-        <h3>Studii <small>@ Universitate</small></h3>
-        <p>Specializarea și orice proiect sau distincție relevantă.</p>
+    <canvas id="poly" aria-hidden="true"></canvas>
+    <div class="hero-inner">
+      <h1 class="reveal">The starting point for reasoning.</h1>
+      <div class="cta reveal">
+        <a class="btn primary" href="#">Our mission <span class="arr">→</span></a>
+        <a class="btn" href="#">Project One <span class="arr">→</span></a>
+        <a class="btn" href="#">Project Two <span class="arr">→</span></a>
       </div>
     </div>
+    <a class="jump" href="#latest" aria-label="Jump to latest">
+      <svg viewBox="0 0 14 14"><path d="M2 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </a>
   </section>
 
-  <!-- ===== CONTACT ===== -->
-  <section id="contact" class="contact reveal">
-    <h2><span>04.</span> Contact</h2>
-    <p>Dacă vrei să colaborăm sau ai o întrebare legată de laboratoare, scrie-mi.</p>
-    <a class="btn solid" href="mailto:email@exemplu.ro">Trimite un email</a>
-    <div class="socials">
-      <a href="https://github.com/numeutilizator" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://www.linkedin.com/in/numeutilizator" target="_blank" rel="noopener">LinkedIn</a>
-      <a href="#" target="_blank" rel="noopener">Instagram</a>
+  <div class="wrap" id="latest">
+    <div class="latest">
+      <article class="feature reveal">
+        <a class="cover" href="#" aria-label="Read featured article"></a>
+        <div class="meta"><span class="cat">Blog</span><span class="date">Nov 2026</span></div>
+        <h3>A Landmark Theorem, Formalized in Lean</h3>
+        <div class="thumb" role="img" aria-label="Featured image placeholder"></div>
+      </article>
+
+      <div class="list">
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">News</span><span class="date">Nov 2026</span></div><h3>Press coverage: Our work on machine-checked mathematics</h3><span class="ic ext">↗</span></article>
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">Blog</span><span class="date">Nov 2026</span></div><h3>A Major Research Program, Formalized in Lean</h3><span class="ic int">→</span></article>
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">Blog</span><span class="date">Nov 2026</span></div><h3>What a Large Formal Corpus Makes Possible</h3><span class="ic int">→</span></article>
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">Publication</span><span class="date">Nov 2026</span></div><h3>On spectral properties of random band matrices in one dimension</h3><span class="ic ext">↗</span></article>
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">Blog</span><span class="date">Nov 2026</span></div><h3>An Algebraic Structure, Formalized in Lean</h3><span class="ic int">→</span></article>
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">Publication</span><span class="date">Nov 2026</span></div><h3>Log-Concavity Results for Combinatorial Transforms</h3><span class="ic ext">↗</span></article>
+        <article class="item reveal"><a href="#" aria-label="Read"></a><div class="meta"><span class="cat">Blog</span><span class="date">Nov 2026</span></div><h3>Classical Conjectures, Formalized in Lean</h3><span class="ic int">→</span></article>
+      </div>
     </div>
-  </section>
+
+    <div class="more">
+      <a href="#">Blog <span class="arr">→</span></a>
+      <a href="#">Publications <span class="arr">→</span></a>
+      <a href="#">Press <span class="arr">→</span></a>
+    </div>
+  </div>
 </main>
 
-<footer>© <span class="an"></span> Kaan · făcut cu GitHub Pages</footer>
-<script src="script.js"></script>
+<footer>
+  <div class="foot">
+    <small>© 2026 Lemma</small>
+    <div class="social">
+      <a href="#" aria-label="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6l8.5 7 8.5-7"/></svg></a>
+      <a href="#" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a>
+      <a href="#" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.78L17.75 3zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43z"/></svg></a>
+      <a href="#" aria-label="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3V9.5zm7 0h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.1c0-1.22-.02-2.78-1.7-2.78-1.7 0-1.96 1.33-1.96 2.7V21H10V9.5z"/></svg></a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ---- Reveal on scroll ---- */
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach((el, i) => {
+    el.style.transitionDelay = (i % 8) * 60 + 'ms';
+    io.observe(el);
+  });
+})();
+
+/* ---- Animated low-poly ribbons ---- */
+(() => {
+  const cv = document.getElementById('poly');
+  const ctx = cv.getContext('2d');
+  const shades = ['#6a94ff', '#7ea2ff', '#93b2ff', '#a8c2ff', '#c0d3ff'];
+  let W, H, dpr, ribbons = [];
+
+  function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+  function build() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const mobile = W < 700;
+    ribbons = [
+      // top-left ribbon, exits the left edge
+      makeRibbon(11, -60, W * (mobile ? .75 : .34), H * .30, mobile ? 80 : 130, -1),
+      // bottom-right ribbon, exits the right edge
+      makeRibbon(29, W * (mobile ? .25 : .62), W + 60, H * .70, mobile ? 80 : 130, 1)
+    ];
+  }
+
+  function makeRibbon(seed, x0, x1, cy, thick, dir) {
+    const r = rnd(seed);
+    const n = Math.max(5, Math.round((x1 - x0) / 75));
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      pts.push({
+        x: x0 + (x1 - x0) * t + (r() - .5) * 30,
+        top: (r() - .5) * thick * .9,
+        bot: thick * (.55 + r() * .6),
+        ph: r() * Math.PI * 2,
+        sp: .35 + r() * .4,
+        // taper at the inner end, like a ribbon fading into the page
+        taper: dir < 0 ? Math.min(1, (1 - t) * 3 + .15) : Math.min(1, t * 3 + .15)
+      });
+    }
+    const cols = [];
+    for (let i = 0; i < n * 3; i++) cols.push(shades[Math.floor(r() * shades.length)]);
+    return { pts, cy, thick, cols };
+  }
+
+  function draw(time) {
+    const t = time / 1000;
+    ctx.clearRect(0, 0, W, H);
+    ribbons.forEach(rb => {
+      const P = rb.pts.map((p, i) => {
+        const wave = Math.sin(t * p.sp + p.ph + i * .6) * rb.thick * .28;
+        const ty = rb.cy + (p.top + wave) * p.taper;
+        const by = ty + p.bot * p.taper * (1 + Math.sin(t * .5 + p.ph) * .15);
+        const mx = p.x + Math.sin(t * .4 + p.ph) * 10;
+        return { tx: p.x, ty, bx: mx, by, my: (ty + by) / 2 + Math.cos(t * .6 + p.ph) * 8 * p.taper };
+      });
+      let c = 0;
+      for (let i = 0; i < P.length - 1; i++) {
+        const a = P[i], b = P[i + 1];
+        // fan of facets between consecutive columns
+        tri(a.tx, a.ty, b.tx, b.ty, a.bx, a.my, rb.cols[c++], t);
+        tri(b.tx, b.ty, b.bx, b.my, a.bx, a.my, rb.cols[c++], t);
+        tri(a.bx, a.my, b.bx, b.my, (a.bx + b.bx) / 2, Math.max(a.by, b.by), rb.cols[c++], t);
+      }
+    });
+    requestAnimationFrame(draw);
+  }
+
+  function tri(x1, y1, x2, y2, x3, y3, col, t) {
+    const g = ctx.createLinearGradient(x1, Math.min(y1, y2, y3), x1, Math.max(y1, y2, y3));
+    g.addColorStop(0, col);
+    g.addColorStop(1, '#d3e0ff');
+    ctx.beginPath();
+    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.globalAlpha = 1;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  build();
+  addEventListener('resize', build);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) draw(0); else requestAnimationFrame(draw);
+})();
+</script>
 </body>
 </html>

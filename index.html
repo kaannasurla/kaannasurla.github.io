@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The starting point for future-driven reasoning</title>
+<title>Kaan Nasurla — The starting point for future-driven reasoning</title>
 <meta name="description" content="Kaan Nasurla — Computer Science student and Teaching Assistant at POLITEHNICA Bucharest. Distributed systems, networking, C++.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +77,16 @@
   .jump:hover,.jump:focus-visible{color:#fff;border-color:#fff;outline:none}
   .jump svg{width:14px;height:14px;animation:bob 2.4s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(3px)}}
+
+  /* tranziția „vopsea care se scurge” dintre peisaj și pagină */
+  :root{--sea-end:#0d518d;--sea-mid:#136aa9}
+  [data-theme="dark"]{--sea-end:#08213c;--sea-mid:#0b2c4b}
+  .paint-drip{position:relative;height:0;z-index:0;pointer-events:none}
+  .paint-drip svg{position:absolute;left:0;top:-1px;width:100%;height:170px;overflow:visible}
+  .paint-drip .drop{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:drip var(--dur,3s) cubic-bezier(.22,.7,.25,1) var(--del,0s) forwards}
+  @keyframes drip{0%{transform:scaleY(0)}60%{transform:scaleY(.9)}100%{transform:scaleY(1)}}
+  .wrap{position:relative;z-index:1}
+  @media (prefers-reduced-motion:reduce){.paint-drip .drop{animation:none;transform:none}}
 
   /* ---------- Secțiuni ---------- */
   .wrap{max-width:calc(var(--maxw) + 2*var(--pad));margin:0 auto;padding:0 var(--pad)}
@@ -224,6 +234,9 @@
     </a>
   </section>
 
+  <!-- tranziție: vopseaua mării se prelinge în pagină, ca pe un șevalet -->
+  <div class="paint-drip" aria-hidden="true"><svg id="drip"></svg></div>
+
   <div class="wrap">
     <!-- ===== ABOUT ===== -->
     <section id="despre" class="block reveal">
@@ -242,8 +255,8 @@
             <div><span class="k">Languages</span><span class="v">English <small>advanced</small> · German <small>intermediate</small></span></div>
           </div>
         </div>
-        <!--  must sit in the same folder as index.html -->
-        <div class="photo"><img src="kaan.jpeg" alt="Kaan Nasurla in Frankfurt, with the city skyline behind him" loading="lazy"></div>
+        <!-- photo.jpg must sit in the same folder as index.html -->
+        <div class="photo"><img src="photo.jpg" alt="Kaan Nasurla in Frankfurt, with the city skyline behind him" loading="lazy"></div>
       </div>
     </section>
 
@@ -260,7 +273,7 @@
         <div class="list">
           <a class="item" href="proiecte.html">
             <div class="meta"><span class="cat">Projects</span><span class="date">C++ · C · Python</span></div>
-            <h3>DistriKV, C → Assembly compiler, router dataplane</h3>
+            <h3>DistriKV, C → Assembly compiler, router data plane</h3>
             <p>Distributed systems, networking, compilers and computer vision.</p>
             <span class="ic">→</span>
           </a>
@@ -331,8 +344,8 @@
         <article class="proj">
           <div class="meta"><span class="cat">Networking</span><span class="date">Apr 2026</span></div>
           <h3>Router DataPlane</h3>
-          <p>A router data plane in C/C++ that handles low-level packet forwarding, ARP table resolution and routing table lookups, using a trie for Longest Prefix Match.</p>
-          <ul class="tags"><li>C/C++</li><li>ARP</li><li>Trie / LPM</li></ul>
+          <p>A router data plane in C that handles IPv4 forwarding, ARP and ICMP, with hash-table-based Longest Prefix Match: at most 33 lookups per packet.</p>
+          <ul class="tags"><li>C</li><li>ARP</li><li>Hash-table LPM</li></ul>
         </article>
         <article class="proj">
           <div class="meta"><span class="cat">Computer Vision</span><span class="date">Sep 2025 — Jan 2026</span></div>
@@ -1272,6 +1285,47 @@ document.querySelectorAll('#menu a').forEach(a => a.addEventListener('click', ()
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const keep = start; build(); start = keep; }, 150); });
   const go = () => { regenerate(); requestAnimationFrame(draw); };
   document.fonts && document.fonts.ready ? document.fonts.ready.then(go) : go();
+})();
+
+/* ---------- Tranziție: vopseaua mării se prelinge în pagină ---------- */
+(() => {
+  const svg = document.getElementById('drip');
+  if (!svg) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  let started = false;
+  function build(animate) {
+    const W = svg.clientWidth || innerWidth, base = 14, R = Math.random;
+    svg.setAttribute('viewBox', `0 0 ${W} 170`);
+    svg.innerHTML = `<defs>
+      <linearGradient id="dg" x1="0" y1="0" x2="0" y2="150" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="var(--sea-end)"/><stop offset=".25" stop-color="var(--sea-end)" stop-opacity=".92"/><stop offset="1" stop-color="var(--sea-end)" stop-opacity=".18"/></linearGradient>
+      <linearGradient id="dg2" x1="0" y1="0" x2="0" y2="120" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="var(--sea-mid)" stop-opacity=".7"/><stop offset="1" stop-color="var(--sea-mid)" stop-opacity="0"/></linearGradient></defs>`;
+    // marginea ondulată a vopselei
+    let d = `M0 0 H${W} V${base}`;
+    for (let x = W; x >= 0; x -= 24) d += ` L${x} ${base + Math.sin(x * .021) * 3 + Math.sin(x * .007 + 1) * 4 + R() * 2}`;
+    d += ' Z';
+    const edge = document.createElementNS(NS, 'path'); edge.setAttribute('d', d); edge.setAttribute('fill', 'var(--sea-end)'); svg.appendChild(edge);
+    // dârele: un strat mai deschis în spate, apoi cel principal
+    const drop = (c, w, L, fill, delay, dur) => {
+      const r = Math.max(2.5, w * .85), b = base - 2;
+      const p = `M${c - w} ${b} C${c - w * .55} ${b + L * .35} ${c - r} ${L - r * 1.6} ${c - r} ${L - r}
+                 A${r} ${r} 0 0 0 ${c + r} ${L - r} C${c + r} ${L - r * 1.6} ${c + w * .55} ${b + L * .35} ${c + w} ${b} Z`;
+      const e = document.createElementNS(NS, 'path'); e.setAttribute('d', p); e.setAttribute('fill', fill); e.setAttribute('class', 'drop');
+      if (animate) { e.style.setProperty('--del', delay + 's'); e.style.setProperty('--dur', dur + 's'); } else e.style.transform = 'none';
+      svg.appendChild(e);
+    };
+    for (let x = R() * 60; x < W; x += 50 + R() * 110) drop(x, 4 + R() * 7, 30 + R() * 55, 'url(#dg2)', R() * 1.2, 3 + R() * 2.5);
+    for (let x = R() * 40; x < W; x += 34 + R() * 90) {
+      const big = R() < .25;
+      drop(x, big ? 9 + R() * 8 : 4 + R() * 6, big ? 80 + R() * 70 : 22 + R() * 50, 'url(#dg)', R() * 1.6, big ? 4 + R() * 3 : 2.2 + R() * 2);
+    }
+  }
+  // dârele „cad” după ce marea s-a ridicat în valuri (~4,5 s)
+  setTimeout(() => { started = true; build(!reduce); }, reduce ? 0 : 4300);
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => started && build(false), 200); });
+  const regen = document.getElementById('regen');
+  if (regen) regen.addEventListener('click', () => { svg.innerHTML = ''; setTimeout(() => build(!reduce), 4300); });
 })();
 </script>
 </body>

@@ -187,6 +187,10 @@
   .team-photo{margin:0;border:1px solid var(--line);background:var(--thumb);position:relative}
   .team-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
   .team-photo figcaption{font:400 11px var(--mono);color:var(--muted);padding:9px 12px;border-top:1px solid var(--line);background:var(--bg)}
+  .roster{display:grid;gap:12px;padding:14px 12px 16px;border-top:1px solid var(--line);background:var(--bg)}
+  .roster div{display:flex;flex-direction:column;gap:5px}
+  .roster .k{font:400 11px var(--mono);color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
+  .roster .v{font:400 15px/1.5 var(--serif);color:var(--ink)}
   .team-photo.missing{min-height:300px}
   .team-photo.missing img{display:none}
   .team-photo.missing::before{content:"team.jpg";display:grid;place-items:center;aspect-ratio:4/3;font:400 12px var(--mono);color:var(--muted)}
@@ -259,8 +263,12 @@
       <div class="medusa">
         <figure class="team-photo">
           <!-- team.jpg trebuie să stea în același folder cu space.html -->
-          <img src="team.jpg" alt="Team MEDUSA, who took part in the NASA Ames Space Settlement Contest 2022" loading="lazy" onerror="this.parentNode.classList.add('missing')">
+          <img src="team.PNG" alt="Team MEDUSA, who took part in the NASA Ames Space Settlement Contest 2022" loading="lazy" onerror="this.parentNode.classList.add('missing')">
           <figcaption>Team MEDUSA · NASA Ames Space Settlement Contest 2022</figcaption>
+          <div class="roster">
+            <div><span class="k">Students</span><span class="v">Neagu Alexandru Florin · Oprea Daniel · Botnaru Victor · Stănescu Matei Octavian · Nasurla Kaan</span></div>
+            <div><span class="k">Coordinating professor</span><span class="v">Băraru Ion</span></div>
+          </div>
         </figure>
         <div>
           <div class="meta"><span class="cat">NASA Ames Space Settlement Contest</span><span class="date">2022</span></div>
@@ -439,4 +447,4 @@ document.querySelectorAll('#menu a').forEach(a => a.addEventListener('click', ()
 
 </script>
 </body>
-</html>
+</html>team.PNG

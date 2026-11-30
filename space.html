@@ -187,6 +187,8 @@
   .team-photo{margin:0;border:1px solid var(--line);background:var(--thumb);position:relative}
   .team-photo img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
   .team-photo figcaption{font:400 11px var(--mono);color:var(--muted);padding:9px 12px;border-top:1px solid var(--line);background:var(--bg)}
+  .pdf-btn{display:flex;width:fit-content;margin:26px auto 0}
+  .pdf-btn svg{width:16px;height:16px}
   .roster{display:grid;gap:12px;padding:14px 12px 16px;border-top:1px solid var(--line);background:var(--bg)}
   .roster div{display:flex;flex-direction:column;gap:5px}
   .roster .k{font:400 11px var(--mono);color:var(--blue);text-transform:uppercase;letter-spacing:.06em}
@@ -263,7 +265,7 @@
       <div class="medusa">
         <figure class="team-photo">
           <!-- team.jpg trebuie să stea în același folder cu space.html -->
-          <img src="team.PNG" alt="Team MEDUSA, who took part in the NASA Ames Space Settlement Contest 2022" loading="lazy" onerror="this.parentNode.classList.add('missing')">
+          <img src="team.jpg" alt="Team MEDUSA, who took part in the NASA Ames Space Settlement Contest 2022" loading="lazy" onerror="this.parentNode.classList.add('missing')">
           <figcaption>Team MEDUSA · NASA Ames Space Settlement Contest 2022</figcaption>
           <div class="roster">
             <div><span class="k">Students</span><span class="v">Neagu Alexandru Florin · Oprea Daniel · Botnaru Victor · Stănescu Matei Octavian · Nasurla Kaan</span></div>
@@ -277,6 +279,11 @@
           <p>Imagining how people could live and work in space, from structure and life support to the community itself, was my first real taste of space engineering, and the moment space went from a fascination to something I wanted to build.</p>
           <ul class="tags"><li>Space settlement design</li><li>Teamwork</li><li>NASA Ames</li><li>National Space Society</li></ul>
           <div class="pub-links"><a href="https://nss.org/settlement/nasa/Contest/" target="_blank" rel="noopener">About the contest <span class="arr">↗</span></a></div>
+          <!-- medusa.pdf trebuie să stea în același folder cu space.html -->
+          <a class="btn solid pdf-btn" href="medusa.pdf" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+            Read our paper (PDF) <span class="arr">↗</span>
+          </a>
         </div>
       </div>
     </section>
@@ -447,4 +454,4 @@ document.querySelectorAll('#menu a').forEach(a => a.addEventListener('click', ()
 
 </script>
 </body>
-</html>team.PNG
+</html>
